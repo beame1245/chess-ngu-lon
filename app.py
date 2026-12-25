@@ -155,6 +155,7 @@ class ChessNguLonApp:
         self._session_player_color: chess.Color | None = None
         self._session_square_centers: dict[str, list[int]] = {}
         self._session_promotion_centers: dict[str, list[int]] = {}
+        self._recovery_turn: chess.Color | None = None
 
         self.monitor_var = tk.StringVar()
         self.first_turn_var = tk.StringVar(value="Trắng")
@@ -618,12 +619,14 @@ class ChessNguLonApp:
             self._session_player_color = None
             self._session_square_centers = {}
             self._session_promotion_centers = {}
+            self._recovery_turn = None
         elif self._session_orientation not in ORIENTATIONS or self._session_player_color is None:
             # If no earlier session colour exists, fall back to normal detection.
             self._session_orientation = None
             self._session_player_color = None
             self._session_square_centers = {}
             self._session_promotion_centers = {}
+            self._recovery_turn = None
 
         self.session_id += 1
         current_session = self.session_id
@@ -707,6 +710,7 @@ class ChessNguLonApp:
                 self._session_player_color = None
                 self._session_square_centers = {}
                 self._session_promotion_centers = {}
+                self._recovery_turn = None
             return
         had_pending = self._pending_click is not None
         self.running = False
@@ -721,6 +725,7 @@ class ChessNguLonApp:
             self._session_player_color = None
             self._session_square_centers = {}
             self._session_promotion_centers = {}
+            self._recovery_turn = None
         message = reason or "Đã dừng."
         if had_pending and reason is None:
             message += (
