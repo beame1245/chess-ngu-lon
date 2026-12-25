@@ -344,14 +344,24 @@ class ChessNguLonApp:
             raise ValueError("Hãy chọn một màn hình hợp lệ.")
         return index
 
+    def _save_all_settings(self) -> None:
+        try:
+            delay = float(self.auto_tab_delay_var.get())
+        except (ValueError, AttributeError):
+            delay = DEFAULT_AUTO_TAB_DELAY
+        save_settings(self.square_centers, self.promotion_centers, delay)
+
     def _refresh_calibration_status(self) -> None:
         count = sum(square in self.square_centers for square in SQUARE_ORDER)
         self.calibration_var.set(f"Đã lưu {count}/64 tọa độ")
+        promo_count = sum(key in self.promotion_centers for key in PROMOTION_KEYS)
+        self.promotion_calibration_var.set(f"Đã lưu {promo_count}/32 tọa độ phong cấp")
 
     def _toggle_calibration(self) -> None:
         if self.calibrating:
             self.calibrating = False
             self.square_centers = self._centers_before_calibration
+            self._save_all_settings()
             self.calibration_button.configure(text="HIỆU CHỈNH 64 Ô")
             self._refresh_calibration_status()
             self.status_var.set("Đã hủy. Tọa độ cũ được giữ nguyên.")
@@ -369,7 +379,7 @@ class ChessNguLonApp:
             return
 
         self._centers_before_calibration = dict(self.square_centers)
-        self.square_centers = {}
+        self.square_centers = dict(self.square_centers)
         self._calibration_index = 0
         self.calibrating = True
         self._calibration_armed_after = time.monotonic() + 0.7
@@ -383,25 +393,64 @@ class ChessNguLonApp:
         self.calibration_var.set(f"Đang chờ {square} — {self._calibration_index + 1}/64")
 
     def _accept_calibration_click(self, point: tuple[int, int]) -> None:
-        if not self.calibrating or time.monotonic() < self._calibration_armed_after:
+        if time.monotonic() < self._calibration_armed_after:
+            return
+        if self._promotion_calibration_key is not None:
+            key = self._promotion_calibration_key
+            self.promotion_centers[key] = [int(point[0]), int(point[1])]
+            try:
+                self._save_all_settings()
+            except OSError as exc:
+                self.status_var.set(f"Không lưu được tọa độ {key}: {exc}")
+                return
+            self._promotion_calibration_key = None
+            self.promotion_calibration_button.configure(text="HIỆU CHỈNH MỤC NÀY")
+            self._refresh_calibration_status()
+            self.status_var.set(f"Đã lưu riêng {PROMOTION_LABELS[key]}: {point}.")
+            return
+
+        if not self.calibrating:
             return
         square = SQUARE_ORDER[self._calibration_index]
         self.square_centers[square] = [int(point[0]), int(point[1])]
+        try:
+            self._save_all_settings()
+        except OSError as exc:
+            self.status_var.set(f"Không lưu được tọa độ {square}: {exc}")
+            return
         self._calibration_index += 1
+        self._refresh_calibration_status()
 
         if self._calibration_index == len(SQUARE_ORDER):
             self.calibrating = False
             self.calibration_button.configure(text="HIỆU CHỈNH LẠI 64 Ô")
-            try:
-                save_centers(self.square_centers)
-            except OSError as exc:
-                self.status_var.set(f"Không lưu được settings.json: {exc}")
-                self.square_centers = self._centers_before_calibration
-            else:
-                self.status_var.set("Đã lưu đủ 64 tọa độ. Có thể nhấn BẮT ĐẦU hoặc Tab.")
+            self.status_var.set("Đã lưu đủ 64 tọa độ. Có thể nhấn BẮT ĐẦU hoặc Tab.")
             self._refresh_calibration_status()
         else:
             self._show_calibration_prompt()
+
+    def _toggle_promotion_calibration(self) -> None:
+        if self._promotion_calibration_key is not None:
+            self._promotion_calibration_key = None
+            self.promotion_calibration_button.configure(text="HIỆU CHỈNH MỤC NÀY")
+            self.status_var.set("Đã hủy hiệu chỉnh tọa độ phong cấp; tọa độ cũ được giữ nguyên.")
+            return
+        if self.running:
+            self._stop()
+        if not self.monitors:
+            self._refresh_monitors()
+        if not self.monitors:
+            return
+        key = self.promotion_choice_var.get().strip()
+        if key not in PROMOTION_KEYS:
+            return
+        self._promotion_calibration_key = key
+        self._calibration_armed_after = time.monotonic() + 0.7
+        self.promotion_calibration_button.configure(text="HỦY HIỆU CHỈNH")
+        self.status_var.set(
+            f"{PROMOTION_LABELS[key]}: mở menu phong cấp thử rồi click đúng vị trí "
+            f"{PROMOTION_TYPES[key[2]]} để lưu tọa độ riêng."
+        )
 
     def _toggle_running(self) -> None:
         self._stop() if self.running else self._start()
