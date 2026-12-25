@@ -6,13 +6,13 @@
 2. Chờ một khoảng ngắn.
 3. Di chuyển tới tâm ô đích và click.
 
-**Không kéo-thả, không giữ chuột.** Tọa độ của cả 64 ô do bạn hiệu chỉnh và được lưu cục bộ.
+**Không kéo-thả, không giữ chuột.** Tọa độ của cả 64 ô do bạn hiệu chỉnh và được lưu cục bộ. Ứng dụng dùng cả 64 điểm này để tự suy ra khung bàn cờ, chụp riêng vùng đó và nới thêm một dải viền xung quanh trước khi nhận diện quân.
 
 ## Phím tắt và nút
 
 - **BẮT ĐẦU / DỪNG** trong cửa sổ, hoặc nhấn **Tab** ở bất kỳ đâu để bật/tắt quét và click tự động.
 - Nhấn **F8** ở bất kỳ đâu để ẩn/hiện cửa sổ điều khiển. Ẩn cửa sổ không làm dừng ứng dụng.
-- **HIỆU CHỈNH 64 Ô** lần lượt yêu cầu: a1, a2, …, a8, b1, …, h8. Mỗi lần chỉ click một lần vào tâm ô đang được hỏi.
+- **HIỆU CHỈNH 64 Ô** lần lượt yêu cầu: a1, a2, …, a8, b1, …, h8. Mỗi lần chỉ click một lần vào tâm ô đang được hỏi. 64 điểm click cũng dùng để khoanh vùng chụp bàn cờ; ứng dụng không cần dò toàn màn hình.
 - Ứng dụng đợi đúng lượt bên bạn mới phân tích và click. Nước của đối phương được nhận diện trước khi cập nhật lượt.
 
 ## Cài đặt trên Windows 10/11
@@ -37,19 +37,19 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 
 ## Thiết lập lần đầu
 
-1. Mở bàn cờ trên màn hình muốn quan sát.
+1. Mở bàn cờ trên màn hình muốn quan sát, giữ nguyên kích thước/vị trí bàn trong lúc dùng.
 2. Mở ứng dụng và chọn đúng màn hình.
 3. Nhấn **HIỆU CHỈNH 64 Ô**.
 4. Làm theo lần lượt từ **a1** đến **h8**. Khi ứng dụng hỏi ô nào, click vào tâm đúng ô đó. Tọa độ được tự lưu vào settings.json.
 5. Chọn bên bạn chơi (Trắng hoặc Đen).
-6. Nếu bắt đầu ván mới, hãy để trống ô FEN, chọn lượt đi đầu tiên và quyền nhập thành (thường là KQkq). Nếu đang ở giữa ván, nhập **FEN đầy đủ**; ảnh chụp không thể cho biết lượt đi, quyền nhập thành hoặc lịch sử en-passant. Khi chuyển sang một ván mới sau phiên trước, hãy xóa FEN cũ.
+6. Chọn **lượt đang đi** đúng với vị trí đang hiện trên màn hình và quyền nhập thành còn lại. Không cần nhập FEN: ứng dụng đọc bố trí quân trực tiếp từ ảnh. Ảnh tĩnh không tự cho biết lượt đi, quyền nhập thành hoặc en-passant, nên các thông tin này cần chọn đúng khi bắt đầu theo dõi.
 7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng sẽ quét màn hình và chờ đến lượt bên bạn.
 
 ## Thời gian suy nghĩ thích ứng
 
 Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ rõ ràng của vị trí, sau đó cấp thời gian tìm kiếm theo độ phức tạp. Nước ép buộc hoặc dễ nhận ra được trả về nhanh; vị trí có nhiều phương án sát nhau và nhiều yếu tố chiến thuật có thể dùng tới mức tối đa đã đặt (mặc định **180 giây**). Chỉ một nước cuối cùng được hiển thị và thực hiện.
 
-Đây là heuristic ước lượng độ khó, không phải thước đo tuyệt đối. Ứng dụng không đọc đồng hồ trên trang cờ.
+Đây là heuristic ước lượng độ khó, không phải thước đo tuyệt đối. Ứng dụng không đọc đồng hồ trên trang cờ. Khi bắt đầu theo dõi giữa ván, ảnh chỉ cho bố trí quân; bạn phải chọn đúng bên đang tới lượt và quyền nhập thành còn lại.
 
 ## Lưu ý quan trọng
 
@@ -66,6 +66,7 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 ~~~text
 app.py
 core/
+  board_region.py
   __init__.py
   engine.py
   hotkeys.py
