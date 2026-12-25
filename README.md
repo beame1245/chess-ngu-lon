@@ -42,7 +42,7 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 3. Nhấn **HIỆU CHỈNH 64 Ô**.
 4. Làm theo lần lượt từ **a1** đến **h8**. Khi ứng dụng hỏi ô nào, click vào tâm đúng ô đó. Tọa độ được tự lưu vào settings.json.
 5. Chọn bên bạn chơi (Trắng hoặc Đen).
-6. Chọn **lượt đang đi** đúng với vị trí đang hiện trên màn hình và quyền nhập thành còn lại. Không cần nhập mã vị trí: ứng dụng đọc bố trí quân trực tiếp từ ảnh. Ảnh tĩnh không tự cho biết lượt đi, quyền nhập thành hoặc en-passant, nên các thông tin này cần chọn đúng khi bắt đầu theo dõi.
+6. Chọn **lượt đang đi** đúng với vị trí đang hiện trên màn hình. Ứng dụng tự loại quyền nhập thành không còn khả thi dựa trên vị trí vua/xe; nếu thế cờ cho thấy bên đang chọn không đúng lượt (vua bên kia đang bị chiếu), ứng dụng sẽ tự sửa lượt đi. Trường hợp vua và xe còn ở ô gốc nhưng trước đó đã di chuyển rồi quay về, ảnh tĩnh không thể biết lịch sử này.
 7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng chụp màn hình, tự cắt vùng bàn cờ theo 64 tọa độ đã lưu rồi chờ đến lượt bên bạn.
 
 ## Thời gian suy nghĩ thích ứng
@@ -58,14 +58,14 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 - **Click-to-move:** ứng dụng click ô nguồn rồi click ô đích. Không dùng mouse-down + drag.
 - Hiệu chỉnh khi bàn cờ ở đúng kích thước, vị trí, màn hình và hướng bạn sẽ dùng. Nếu di chuyển hoặc thay đổi kích thước bàn cờ/màn hình, cần hiệu chỉnh lại.
 - Tên 64 ô là tọa độ cờ vua đại số. Nếu bàn cờ xoay 180 độ, hãy đảm bảo bạn gán đúng tên ô theo tọa độ thật.
-- Khi bắt đầu theo dõi giữa ván, phải chọn đúng bên đang đi và quyền nhập thành còn lại. Ảnh không cung cấp lịch sử en-passant, nên nước bắt tốt qua đường có thể không được nhận diện nếu bắt đầu đúng vào tình huống đặc biệt đó.
+- Ảnh tĩnh không cung cấp lịch sử en-passant, nên nước bắt tốt qua đường có thể không được nhận diện nếu bắt đầu đúng vào tình huống đặc biệt đó.
 - Nếu nhận diện không chắc chắn, trạng thái không khớp nước hợp lệ, click không làm bàn cờ đổi đúng vị trí, hoặc xuất hiện nước phong cấp, ứng dụng sẽ dừng thay vì click lặp. Nước phong cấp cần bạn tự chọn quân trong menu.
 - Hãy thử hiệu chỉnh và thao tác click trên bàn cờ thử nghiệm/offline trước. Chỉ sử dụng hỗ trợ tự động trong môi trường cho phép.
 - Ứng dụng dành cho Windows vì dùng global keyboard/mouse listeners.
 
 ## Kiểm thử vùng chụp
 
-Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q` để kiểm tra suy ra vùng bàn cờ từ 64 điểm và xử lý tọa độ màn hình phụ.
+Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q` để kiểm tra suy ra vùng bàn cờ từ 64 điểm, xử lý tọa độ màn hình phụ và tự làm sạch quyền nhập thành.
 
 ## Cấu trúc
 
