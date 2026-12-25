@@ -455,25 +455,55 @@ class ChessNguLonApp:
         self._process_stable_position(detection.placement)
 
     def _initialize_board(self, placement: str) -> None:
-        # The piece layout comes from the screen image. The user only supplies
-        # turn and castling metadata, which cannot be inferred from a still image.
-        turn = "w" if self.first_turn_var.get() == "Trắng" else "b"
-        castling = self.castling_var.get().strip() or "-"
+        # Piece placement is read from the cropped live screen. A still image
+        # cannot reveal castling history, so first discard rights that are
+        # physically impossible for the currently placed kings/rooks.
+        requested_turn = "w" if self.first_turn_var.get() == "Trắng" else "b"
+        requested_castling = self.castling_var.get().strip() or "-"
         try:
-            board = chess.Board(f"{placement} {turn} {castling} - 0 1")
+            board = chess.Board(
+                f"{placement} {requested_turn} {requested_castling} - 0 1"
+            )
         except ValueError as exc:
             self.status_var.set(f"Không tạo được vị trí từ bàn cờ: {exc}")
             return
+
+        notes: list[str] = []
+        original_rights = board.castling_xfen()
+        board.castling_rights = board.clean_castling_rights()
+        effective_rights = board.castling_xfen()
+        if effective_rights != original_rights:
+            notes.append(
+                f"Tự loại quyền nhập thành không còn khả thi: "
+                f"{original_rights} → {effective_rights}"
+            )
+        self.castling_var.set(effective_rights or "-")
+
+        # If the selected turn leaves the other king in check, the still image
+        # itself tells us that the opposite side must be to move.
+        opposing_king = board.king(not board.turn)
+        if (
+            opposing_king is not None
+            and not board.is_check()
+            and board.attackers(board.turn, opposing_king)
+        ):
+            board.turn = not board.turn
+            self.first_turn_var.set("Trắng" if board.turn == chess.WHITE else "Đen")
+            notes.append("Tự xác định lại lượt đi từ thế chiếu trên bàn cờ.")
+
         if not board.is_valid():
             self.status_var.set(
-                "Vị trí quân nhận diện không hợp lệ với lượt đi/nhập thành đã chọn. "
-                "Kiểm tra lại hai thiết lập này."
+                "Đã đọc được quân nhưng vị trí cờ vẫn không hợp lệ "
+                f"(mã kiểm tra {int(board.status())}). "
+                "Hãy kiểm tra ảnh nhận diện hoặc chọn lại lượt đang đi."
             )
             return
 
         self.board = board
+        detail = " ".join(notes)
         self.status_var.set(
-            "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình và đồng bộ trạng thái."
+            "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình."
+            + (f" {detail}" if detail else "")
         )
         self._maybe_analyze()
 
