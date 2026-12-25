@@ -32,57 +32,92 @@ PROMOTION_KEYS = [f"{file_name}_{piece}" for file_name in FILES for piece in PRO
 PROMOTION_LABELS = {key: f"Tốt {key[0]} → {PROMOTION_TYPES[key[2]]}" for key in PROMOTION_KEYS}
 
 
-def load_centers() -> dict[str, list[int]]:
-    try:
-        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        saved = raw.get("square_centers", {})
-        return {
-            square: [int(saved[square][0]), int(saved[square][1])]
-            for square in SQUARE_ORDER
-            if isinstance(saved.get(square), list)
-            and len(saved[square]) == 2
-            and all(isinstance(v, (int, float)) for v in saved[square])
-        }
-    except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError):
+def _clean_point_map(saved: Any, allowed_keys: list[str]) -> dict[str, list[int]]:
+    if not isinstance(saved, dict):
         return {}
+    return {
+        key: [int(saved[key][0]), int(saved[key][1])]
+        for key in allowed_keys
+        if isinstance(saved.get(key), list)
+        and len(saved[key]) == 2
+        and all(isinstance(v, (int, float)) for v in saved[key])
+    }
 
 
-def load_promotion_centers() -> dict[str, list[int]]:
+def load_square_profiles() -> dict[str, dict[str, list[int]]]:
     try:
         raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        saved = raw.get("promotion_centers", {})
-        return {
-            key: [int(saved[key][0]), int(saved[key][1])]
-            for key in PROMOTION_KEYS
-            if isinstance(saved.get(key), list)
-            and len(saved[key]) == 2
-            and all(isinstance(v, (int, float)) for v in saved[key])
-        }
-    except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError):
-        return {}
+    except (OSError, json.JSONDecodeError):
+        raw = {}
+    saved = raw.get("square_centers_by_orientation", {})
+    profiles = {
+        orientation: _clean_point_map(saved.get(orientation, {}), SQUARE_ORDER)
+        for orientation in ORIENTATIONS
+    }
+    # Migrate the old single-board profile as White-at-bottom calibration.
+    if not profiles["white"] and isinstance(raw.get("square_centers"), dict):
+        profiles["white"] = _clean_point_map(raw["square_centers"], SQUARE_ORDER)
+    return profiles
+
+
+def load_promotion_profiles() -> dict[str, dict[str, list[int]]]:
+    try:
+        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        raw = {}
+    saved = raw.get("promotion_centers_by_orientation", {})
+    return {
+        orientation: _clean_point_map(saved.get(orientation, {}), PROMOTION_KEYS)
+        for orientation in ORIENTATIONS
+    }
 
 
 def load_auto_tab_delay() -> float:
     try:
         raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        return max(0.0, min(600.0, float(raw.get("auto_tab_delay_seconds", DEFAULT_AUTO_TAB_DELAY))))
+        value = float(raw.get("auto_tab_delay_seconds", DEFAULT_AUTO_TAB_DELAY))
+        return max(0.0, min(600.0, value))
     except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError):
         return DEFAULT_AUTO_TAB_DELAY
 
 
 def save_settings(
-    square_centers: dict[str, list[int]],
-    promotion_centers: dict[str, list[int]],
+    square_profiles: dict[str, dict[str, list[int]]],
+    promotion_profiles: dict[str, dict[str, list[int]]],
     auto_tab_delay: float,
 ) -> None:
     payload = {
-        "square_centers": square_centers,
-        "promotion_centers": promotion_centers,
+        "square_centers_by_orientation": square_profiles,
+        "promotion_centers_by_orientation": promotion_profiles,
         "auto_tab_delay_seconds": max(0.0, min(600.0, float(auto_tab_delay))),
     }
     temporary = SETTINGS_FILE.with_suffix(".tmp")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
     os.replace(temporary, SETTINGS_FILE)
+
+
+def orientation_from_label(label: str) -> str:
+    return "black" if "Đen" in label else "white"
+
+
+def orientation_label(orientation: str) -> str:
+    return "Đen ở dưới" if orientation == "black" else "Trắng ở dưới"
+
+
+def promotion_label(key: str) -> str:
+    return f"Ô cuối {key[0]} → {PROMOTION_TYPES[key[2]]}"
+
+
+def player_color_from_orientation(orientation: str) -> chess.Color:
+    normalized = str(orientation).strip().lower()
+    if normalized == "white":
+        return chess.WHITE
+    if normalized == "black":
+        return chess.BLACK
+    raise ValueError(f"Không xác định được màu quân ở cạnh dưới: {orientation!r}")
 
 
 def match_observed_move(board: chess.Board, placement: str) -> chess.Move | None:
