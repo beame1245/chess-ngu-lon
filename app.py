@@ -173,13 +173,13 @@ class ChessNguLonApp:
             outer,
             text=(
                 "Ứng dụng dùng 64 điểm click để tự khoanh vùng bàn cờ và vùng viền xung quanh; "
-                "không cần nhập FEN. Bạn chỉ chọn đúng bên đang tới lượt khi bắt đầu."
+                "không cần nhập mã vị trí. Ứng dụng tự đọc quân từ vùng bàn cờ đã khoanh."
             ),
             foreground="#555555",
             wraplength=850,
         ).pack(fill="x", pady=(0, 10))
 
-        calibration_box = ttk.LabelFrame(outer, text="3. Hiệu chỉnh 64 tọa độ", padding=10)
+        calibration_box = ttk.LabelFrame(outer, text="2. Hiệu chỉnh 64 tọa độ", padding=10)
         calibration_box.pack(fill="x", pady=(0, 10))
         row = ttk.Frame(calibration_box)
         row.pack(fill="x")
@@ -210,7 +210,7 @@ class ChessNguLonApp:
             font=("Segoe UI", 10, "bold"),
         ).pack(side="left", padx=12)
 
-        status_box = ttk.LabelFrame(outer, text="4. Trạng thái", padding=12)
+        status_box = ttk.LabelFrame(outer, text="3. Trạng thái", padding=12)
         status_box.pack(fill="both", expand=True)
         ttk.Label(
             status_box,
