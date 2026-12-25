@@ -805,9 +805,16 @@ class ChessNguLonApp:
                 f"Thời gian tìm kiếm: {result['seconds']:.2f}s · "
                 f"độ khó: {result['complexity']:.3f} · depth: {result['depth'] or '—'}"
             )
-            self.status_var.set(
-                f"Đang click ô {source}, chờ ngắn, rồi click ô {destination}."
-            )
+            if move.promotion is not None:
+                promotion_key = promotion_coordinate_key(move)
+                self.status_var.set(
+                    f"Đang click ô {source}, click ô {destination}, rồi click "
+                    f"tọa độ {PROMOTION_LABELS[promotion_key]}."
+                )
+            else:
+                self.status_var.set(
+                    f"Đang click ô {source}, chờ ngắn, rồi click ô {destination}."
+                )
 
             cancel_event = self.stop_event
 
