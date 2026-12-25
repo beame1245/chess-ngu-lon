@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import threading
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -86,9 +87,7 @@ def install_stockfish() -> Path:
             ]
             if not exe_names:
                 raise RuntimeError("Gói Stockfish tải về không chứa file EXE.")
-
-            # Retain adjacent NNUE/network files shipped in the official archive.
-            # Reject archive paths that attempt to escape the engine directory.
+            # Keep the adjacent NNUE/network files from the official archive.
             for member in archive.infolist():
                 target = (ENGINE_DIR / member.filename).resolve()
                 if target != base and base not in target.parents:
@@ -105,14 +104,45 @@ def install_stockfish() -> Path:
     return engine_path
 
 
+def _analyse_cancellable(
+    engine: chess.engine.SimpleEngine,
+    board: chess.Board,
+    seconds: float,
+    multipv: int,
+    cancel_event: threading.Event | None,
+) -> dict[str, Any]:
+    """Wait for engine info while checking Stop/Tab between search updates."""
+    analysis = engine.analysis(
+        board,
+        chess.engine.Limit(time=seconds),
+        multipv=multipv,
+    )
+    try:
+        for _info in analysis:
+            if cancel_event is not None and cancel_event.is_set():
+                analysis.stop()
+                raise InterruptedError("Stockfish analysis was stopped.")
+        if cancel_event is not None and cancel_event.is_set():
+            raise InterruptedError("Stockfish analysis was stopped.")
+        return dict(analysis.info)
+    finally:
+        try:
+            analysis.stop()
+        except Exception:
+            pass
+
+
 def analyze_best_move(
     board: chess.Board,
     max_seconds: float = 180.0,
+    cancel_event: threading.Event | None = None,
 ) -> dict[str, Any]:
-    """Probe briefly, spend an adaptive time budget, and return one principal move."""
+    """Probe briefly, allocate an adaptive budget, and return exactly one best move."""
     legal_count = board.legal_moves.count()
     if legal_count == 0:
         raise ValueError("Vị trí không có nước đi hợp lệ.")
+    if cancel_event is not None and cancel_event.is_set():
+        raise InterruptedError("Stockfish analysis was stopped.")
 
     engine_path = find_stockfish() or install_stockfish()
     engine: chess.engine.SimpleEngine | None = None
@@ -134,24 +164,24 @@ def analyze_best_move(
         probe_time = 0.0
         if legal_count == 1:
             search_seconds, complexity, reason = 0.08, 0.0, "Chỉ có một nước hợp lệ"
-            result = engine.analyse(board, chess.engine.Limit(time=search_seconds))
+            result = _analyse_cancellable(
+                engine, board, search_seconds, 1, cancel_event
+            )
         else:
             probe_time = min(0.22, max(0.05, float(max_seconds) * 0.02))
-            probe: Any = engine.analyse(
-                board,
-                chess.engine.Limit(time=probe_time),
-                multipv=min(3, legal_count),
+            probe = _analyse_cancellable(
+                engine, board, probe_time, min(3, legal_count), cancel_event
             )
-            probe_items = [probe] if isinstance(probe, dict) else probe
             remaining_budget = max(0.08, float(max_seconds) - probe_time)
             search_seconds, complexity, reason = choose_think_time(
-                board, probe_items, max_seconds=remaining_budget
+                board, [probe], max_seconds=remaining_budget
             )
-            result = engine.analyse(
-                board,
-                chess.engine.Limit(time=search_seconds),
-                multipv=1,
+            result = _analyse_cancellable(
+                engine, board, search_seconds, 1, cancel_event
             )
+
+        if cancel_event is not None and cancel_event.is_set():
+            raise InterruptedError("Stockfish analysis was stopped.")
 
         principal_variation = result.get("pv") or []
         if not principal_variation:
@@ -176,7 +206,7 @@ def analyze_best_move(
             "san": board.san(move),
             "evaluation": evaluation,
             "depth": result.get("depth"),
-            "seconds": search_seconds + probe_time,
+            "seconds": round(search_seconds + probe_time, 2),
             "complexity": complexity,
             "reason": reason,
         }
