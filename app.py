@@ -544,19 +544,44 @@ class ChessNguLonApp:
         )
 
     def _toggle_running(self) -> None:
-        self._stop() if self.running else self._start()
+        if self.running:
+            self._stop(clear_session_color=True)
+        else:
+            self._start(preserve_player_color=False)
 
-    def _start(self) -> None:
+    def _manual_stop(self) -> None:
+        self._stop(clear_session_color=True)
+
+    def _start(self, preserve_player_color: bool = False) -> None:
         if self.calibrating or self._promotion_calibration_key is not None:
             self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh trước.")
             return
-        missing = [s for s in SQUARE_ORDER if s not in self.square_centers]
+
+        missing_by_orientation = {
+            orientation: [
+                square for square in SQUARE_ORDER
+                if square not in self.square_profiles[orientation]
+            ]
+            for orientation in ORIENTATIONS
+        }
+        missing = {
+            orientation: values
+            for orientation, values in missing_by_orientation.items()
+            if values
+        }
         if missing:
+            parts = [
+                f"{orientation_label(orientation)} còn thiếu {len(values)} ô"
+                for orientation, values in missing.items()
+            ]
             messagebox.showwarning(
-                "Chưa hiệu chỉnh đủ",
-                f"Còn thiếu {len(missing)} ô. Hãy hiệu chỉnh đủ 64 tọa độ.",
+                "Chưa hiệu chỉnh đủ hai hướng",
+                "Cần hiệu chỉnh đủ 64 ô cho cả hai hướng bàn cờ:\n"
+                + "\n".join(parts)
+                + "\nChọn hướng trong mục 2 rồi hiệu chỉnh từng bộ.",
             )
             return
+
         if not self.monitors:
             self._refresh_monitors()
         if not self.monitors:
@@ -573,12 +598,9 @@ class ChessNguLonApp:
                 raise ValueError("Chu kỳ quét phải nằm trong 0.25–10 giây.")
             if not 1 <= max_think <= 180:
                 raise ValueError("Thời gian Stockfish tối đa phải nằm trong 1–180 giây.")
-            self._player_color = (
-                chess.WHITE if self.player_color_var.get() == "Trắng" else chess.BLACK
-            )
             castling = self.castling_var.get().strip() or "-"
             if (
-                any(c not in "KQkq-" for c in castling)
+                any(ch not in "KQkq-" for ch in castling)
                 or len(set(castling)) != len(castling)
                 or ("-" in castling and castling != "-")
             ):
@@ -589,6 +611,20 @@ class ChessNguLonApp:
             return
 
         self._cancel_auto_tab_timer()
+        if not preserve_player_color:
+            # A physical Tab stop/start starts a new recognition session.
+            # Re-read the bottom-side colour exactly once in that new session.
+            self._session_orientation = None
+            self._session_player_color = None
+            self._session_square_centers = {}
+            self._session_promotion_centers = {}
+        elif self._session_orientation not in ORIENTATIONS or self._session_player_color is None:
+            # If no earlier session colour exists, fall back to normal detection.
+            self._session_orientation = None
+            self._session_player_color = None
+            self._session_square_centers = {}
+            self._session_promotion_centers = {}
+
         self.session_id += 1
         current_session = self.session_id
         session_stop = threading.Event()
@@ -601,10 +637,22 @@ class ChessNguLonApp:
         self._analyzed_fen = None
         self._pending_click = None
         self.move_var.set("Đang tìm bàn cờ…")
-        self.position_var.set("Đang chờ hai lần nhận diện ổn định.")
-        self.status_var.set("Đang chụp màn hình và cắt vùng bàn cờ theo 64 tọa độ. Sẽ chờ đến lượt bên bạn.")
+        self.position_var.set("Đang chờ nhận diện hướng bàn và xác nhận vị trí.")
+        if self._session_player_color is None:
+            self.status_var.set(
+                "Đang nhận diện màu quân ở cạnh dưới một lần; sẽ dùng bộ tọa độ tương ứng."
+            )
+        else:
+            player_name = "Trắng" if self._session_player_color == chess.WHITE else "Đen"
+            self.status_var.set(
+                f"Khôi phục phiên: giữ nguyên màu quân {player_name}; đang đồng bộ lại bàn cờ."
+            )
         self.start_button.configure(text="ĐANG CHẠY — TAB ĐỂ DỪNG")
 
+        # Both orientation profiles describe the same physical board rectangle.
+        # Use the White profile as the crop seed; after the first detection the
+        # orientation-specific profile is selected for actual square clicks.
+        crop_centers = dict(self.square_profiles["white"])
         self.scan_thread = threading.Thread(
             target=self._scan_loop,
             args=(
@@ -612,7 +660,7 @@ class ChessNguLonApp:
                 interval,
                 current_session,
                 session_stop,
-                dict(self.square_centers),
+                crop_centers,
             ),
             daemon=True,
         )
