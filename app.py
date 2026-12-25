@@ -493,7 +493,7 @@ class ChessNguLonApp:
 
         if not board.is_valid():
             self.status_var.set(
-                "Đã đọc được quân nhưng vị trí cờ vẫn không hợp lệ "
+                "Vị trí quân nhận diện vẫn chưa hợp lệ sau khi tự sửa lượt đi và quyền nhập thành "
                 f"(mã kiểm tra {int(board.status())}). "
                 "Hãy kiểm tra ảnh nhận diện hoặc chọn lại lượt đang đi."
             )
