@@ -374,7 +374,7 @@ class ChessNguLonApp:
         self._pending_click = None
         self.move_var.set("Đang tìm bàn cờ…")
         self.position_var.set("Đang chờ hai lần nhận diện ổn định.")
-        self.status_var.set("Đang quét màn hình. Sẽ chờ đến lượt bên bạn.")
+        self.status_var.set("Đang chụp màn hình và cắt vùng bàn cờ theo 64 tọa độ. Sẽ chờ đến lượt bên bạn.")
         self.start_button.configure(text="ĐANG CHẠY — TAB ĐỂ DỪNG")
 
         self.scan_thread = threading.Thread(
