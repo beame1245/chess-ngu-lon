@@ -28,10 +28,18 @@ if errorlevel 1 (
 
 :python_ready
 echo [2/4] Creating the project's virtual environment with Python 3.14...
-if exist ".venv" (
-  echo Existing .venv found. Reusing it; if it was created with another Python version,
-  echo delete the .venv folder and run setup_windows.bat again.
-) else (
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 14) else 1)" >nul 2>&1
+  if errorlevel 1 (
+    echo Existing .venv uses a different Python version. Recreating it with Python 3.14...
+    rmdir /s /q ".venv"
+  )
+) else if exist ".venv" (
+  echo Removing incomplete virtual environment from the previous setup attempt...
+  rmdir /s /q ".venv"
+)
+
+if not exist ".venv\Scripts\python.exe" (
   py -3.14 -m venv .venv
   if errorlevel 1 goto :error
 )
