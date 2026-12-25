@@ -916,8 +916,15 @@ class ChessNguLonApp:
     def _maybe_analyze(self) -> None:
         if not self.running or self.board is None or self._pending_click is not None:
             return
-        if self.board.turn != self._player_color:
-            self.status_var.set("Đang chờ đối thủ đi xong; chưa đến lượt bên bạn.")
+        if self._session_player_color is None:
+            self.status_var.set("Đang xác định màu quân của bạn từ cạnh dưới bàn cờ…")
+            return
+        if self.board.turn != self._session_player_color:
+            expected = "Trắng" if self.board.turn == chess.WHITE else "Đen"
+            mine = "Trắng" if self._session_player_color == chess.WHITE else "Đen"
+            self.status_var.set(
+                f"Đang chờ {expected} đi xong; quân của bạn là {mine}."
+            )
             return
         fen_snapshot = self.board.fen()
         if self._analysis_busy or self._analyzed_fen == fen_snapshot:
@@ -966,11 +973,12 @@ class ChessNguLonApp:
                 raise ValueError("Nước Stockfish trả về không còn hợp lệ.")
             if move.promotion is not None:
                 required_key = promotion_coordinate_key(move)
-                if required_key not in self.promotion_centers:
+                if required_key not in self._session_promotion_centers:
                     self._stop(
                         f"Stockfish chọn {result['san']}, nhưng chưa lưu tọa độ riêng "
-                        f"cho {PROMOTION_LABELS[required_key]}. "
-                        "Hãy hiệu chỉnh đúng mục đó trước khi chạy tiếp."
+                        f"cho {orientation_label(self._session_orientation or 'white')} — "
+                        f"{PROMOTION_LABELS[required_key]}. "
+                        "Hãy chọn đúng hướng và ô phong cấp để hiệu chỉnh."
                     )
                     return
 
@@ -1006,8 +1014,8 @@ class ChessNguLonApp:
                 try:
                     click_move(
                         move,
-                        self.square_centers,
-                        promotion_centers=self.promotion_centers,
+                        self._session_square_centers,
+                        promotion_centers=self._session_promotion_centers,
                         cancel_event=cancel_event,
                     )
                     self.events.put(("click_done", (session, move.uci())))
@@ -1033,7 +1041,8 @@ class ChessNguLonApp:
                     self._accept_calibration_click(payload)
                 elif kind == "auto_tab_once":
                     if payload == self.session_id and not self.running:
-                        self._toggle_running()
+                        # Internal recovery retains the already detected side.
+                        self._start(preserve_player_color=True)
                 elif kind in {
                     "detection", "scan_error", "analysis_done",
                     "analysis_error", "click_done", "click_error",
