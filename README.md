@@ -83,6 +83,7 @@ core/
   engine.py
   hotkeys.py
   mouse_clicker.py
+  orientation.py
   recognition.py
   timing.py
 tests/
