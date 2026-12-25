@@ -549,7 +549,11 @@ class ChessNguLonApp:
 
         def worker() -> None:
             try:
-                result = analyze_best_move(board_copy, max_seconds=max_think)
+                result = analyze_best_move(
+                    board_copy,
+                    max_seconds=max_think,
+                    cancel_event=self.stop_event,
+                )
                 self.events.put(("analysis_done", (session, fen_snapshot, result)))
             except Exception as exc:
                 self.events.put(("analysis_error", (session, str(exc))))
