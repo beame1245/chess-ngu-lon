@@ -20,10 +20,7 @@ RELEASE_API = "https://api.github.com/repos/official-stockfish/Stockfish/release
 
 
 def find_stockfish() -> Path | None:
-    candidates = [
-        ENGINE_DIR / "stockfish.exe",
-        ROOT / "stockfish.exe",
-    ]
+    candidates = [ENGINE_DIR / "stockfish.exe", ROOT / "stockfish.exe"]
     candidates.extend(ENGINE_DIR.glob("**/stockfish*.exe"))
     for path in candidates:
         if path.is_file():
@@ -58,12 +55,13 @@ def install_stockfish() -> Path:
         item for item in windows_assets
         if item.get("name", "").lower().endswith(".exe")
     ]
-    asset = (archives or executables or windows_assets)
-    if not asset:
+    candidates = archives or executables
+    if not candidates:
         raise RuntimeError(
             "Không tìm thấy bản Windows x86-64 trong release Stockfish chính thức."
         )
-    selected = asset[0]
+
+    selected = candidates[0]
     url = selected.get("browser_download_url")
     if not url:
         raise RuntimeError("Release Stockfish không có URL tải hợp lệ.")
@@ -78,19 +76,23 @@ def install_stockfish() -> Path:
             shutil.copyfileobj(response, output)
 
     if file_name.lower().endswith(".zip"):
+        base = ENGINE_DIR.resolve()
         with zipfile.ZipFile(download_path) as archive:
-            executable_names = [
+            exe_names = [
                 name for name in archive.namelist()
                 if name.lower().endswith(".exe")
                 and "stockfish" in Path(name).name.lower()
             ]
-            if not executable_names:
+            if not exe_names:
                 raise RuntimeError("Gói Stockfish tải về không chứa file EXE.")
-            # Extract just the engine executable; neural-network files remain
-            # inside the official archive only if that release requires them.
-            chosen = sorted(executable_names, key=lambda name: len(Path(name).name))[0]
-            with archive.open(chosen) as source, (ENGINE_DIR / "stockfish.exe").open("wb") as target:
-                shutil.copyfileobj(source, target)
+
+            # Retain adjacent NNUE/network files shipped in the official archive.
+            # Reject archive paths that attempt to escape the engine directory.
+            for member in archive.infolist():
+                target = (ENGINE_DIR / member.filename).resolve()
+                if target != base and base not in target.parents:
+                    raise RuntimeError("Gói Stockfish chứa đường dẫn giải nén không an toàn.")
+                archive.extract(member, ENGINE_DIR)
     elif file_name.lower().endswith(".exe"):
         shutil.copy2(download_path, ENGINE_DIR / "stockfish.exe")
     else:
@@ -98,7 +100,7 @@ def install_stockfish() -> Path:
 
     engine_path = find_stockfish()
     if engine_path is None:
-        raise RuntimeError("Đã tải Stockfish nhưng không tìm thấy stockfish.exe.")
+        raise RuntimeError("Đã tải Stockfish nhưng không tìm thấy file thực thi.")
     return engine_path
 
 
@@ -124,19 +126,21 @@ def analyze_best_move(
         if configure:
             engine.configure(configure)
 
+        probe_time = 0.0
         if legal_count == 1:
             search_seconds, complexity, reason = 0.08, 0.0, "Chỉ có một nước hợp lệ"
             result = engine.analyse(board, chess.engine.Limit(time=search_seconds))
         else:
-            probe_time = 0.22
+            probe_time = min(0.22, max(0.05, float(max_seconds) * 0.02))
             probe: Any = engine.analyse(
                 board,
                 chess.engine.Limit(time=probe_time),
                 multipv=min(3, legal_count),
             )
             probe_items = [probe] if isinstance(probe, dict) else probe
+            remaining_budget = max(0.08, float(max_seconds) - probe_time)
             search_seconds, complexity, reason = choose_think_time(
-                board, probe_items, max_seconds=max_seconds
+                board, probe_items, max_seconds=remaining_budget
             )
             result = engine.analyse(
                 board,
@@ -167,7 +171,7 @@ def analyze_best_move(
             "san": board.san(move),
             "evaluation": evaluation,
             "depth": result.get("depth"),
-            "seconds": search_seconds + (0.22 if legal_count > 1 else 0.0),
+            "seconds": search_seconds + probe_time,
             "complexity": complexity,
             "reason": reason,
         }
