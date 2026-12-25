@@ -27,9 +27,11 @@ MIN_CONFIDENCE = 0.58
 DEFAULT_INTERVAL = 0.8
 DEFAULT_MAX_THINK = 180.0
 DEFAULT_AUTO_TAB_DELAY = 3.0
+ORIENTATIONS = ("white", "black")
+ORIENTATION_LABELS = {"white": "Trắng ở dưới", "black": "Đen ở dưới"}
 PROMOTION_TYPES = {"q": "Hậu", "r": "Xe", "b": "Tượng", "n": "Mã"}
 PROMOTION_KEYS = [f"{file_name}_{piece}" for file_name in FILES for piece in PROMOTION_TYPES]
-PROMOTION_LABELS = {key: f"Tốt {key[0]} → {PROMOTION_TYPES[key[2]]}" for key in PROMOTION_KEYS}
+PROMOTION_LABELS = {key: f"Ô cuối {key[0]} → {PROMOTION_TYPES[key[2]]}" for key in PROMOTION_KEYS}
 
 
 def _clean_point_map(saved: Any, allowed_keys: list[str]) -> dict[str, list[int]]:
@@ -141,16 +143,23 @@ class ChessNguLonApp:
         self.events: queue.Queue[tuple[str, Any]] = queue.Queue()
         self.global_input = GlobalInput(self.events)
         self.monitors: list[dict[str, int]] = []
-        self.square_centers = load_centers()
-        self.promotion_centers = load_promotion_centers()
+        self.square_profiles = load_square_profiles()
+        self.promotion_profiles = load_promotion_profiles()
+        self._calibration_orientation: str | None = None
         self._centers_before_calibration: dict[str, list[int]] = {}
         self._promotion_calibration_key: str | None = None
+        self._promotion_calibration_orientation: str | None = None
         self._auto_tab_timer_id: str | None = None
         self._auto_tab_latched = False
+        self._session_orientation: str | None = None
+        self._session_player_color: chess.Color | None = None
+        self._session_square_centers: dict[str, list[int]] = {}
+        self._session_promotion_centers: dict[str, list[int]] = {}
 
         self.monitor_var = tk.StringVar()
-        self.player_color_var = tk.StringVar(value="Trắng")
         self.first_turn_var = tk.StringVar(value="Trắng")
+        self.calibration_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
+        self.promotion_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
         self.castling_var = tk.StringVar(value="KQkq")
         self.interval_var = tk.StringVar(value=str(DEFAULT_INTERVAL))
         self.max_think_var = tk.StringVar(value=str(int(DEFAULT_MAX_THINK)))
@@ -170,7 +179,6 @@ class ChessNguLonApp:
         self.session_id = 0
         self.stop_event = threading.Event()
         self.board: chess.Board | None = None
-        self._player_color = chess.WHITE
         self._stable_placement: str | None = None
         self._stable_hits = 0
         self._analysis_busy = False
