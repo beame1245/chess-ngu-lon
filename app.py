@@ -211,6 +211,16 @@ class ChessNguLonApp:
         ttk.Label(monitor_box, text="(đầu ván: KQkq)").grid(
             row=1, column=6, sticky="w", pady=(9, 0)
         )
+        ttk.Label(monitor_box, text="Tự nhấn Tab sau lỗi (giây):").grid(
+            row=2, column=0, sticky="w", pady=(8, 0)
+        )
+        ttk.Entry(monitor_box, textvariable=self.auto_tab_delay_var, width=8).grid(
+            row=2, column=1, padx=6, sticky="w", pady=(8, 0)
+        )
+        ttk.Label(
+            monitor_box,
+            text="Một lần cho mỗi lần lỗi xuất hiện; không lặp khi lỗi còn hiển thị.",
+        ).grid(row=2, column=2, columnspan=5, sticky="w", pady=(8, 0))
 
         ttk.Label(
             outer,
@@ -242,6 +252,36 @@ class ChessNguLonApp:
             wraplength=850,
         ).pack(anchor="w", pady=(7, 0))
 
+        promotion_box = ttk.LabelFrame(outer, text="3. Hiệu chỉnh riêng 32 tọa độ phong cấp", padding=10)
+        promotion_box.pack(fill="x", pady=(0, 10))
+        promotion_row = ttk.Frame(promotion_box)
+        promotion_row.pack(fill="x")
+        self.promotion_combo = ttk.Combobox(
+            promotion_row,
+            textvariable=self.promotion_choice_var,
+            values=PROMOTION_KEYS,
+            state="readonly",
+            width=12,
+        )
+        self.promotion_combo.pack(side="left")
+        self.promotion_calibration_button = ttk.Button(
+            promotion_row,
+            text="HIỆU CHỈNH MỤC NÀY",
+            command=self._toggle_promotion_calibration,
+        )
+        self.promotion_calibration_button.pack(side="left", padx=8)
+        ttk.Label(
+            promotion_box,
+            textvariable=self.promotion_calibration_var,
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w", pady=(6, 0))
+        ttk.Label(
+            promotion_box,
+            text="Mỗi ô chọn là một tọa độ độc lập: tốt a → Hậu/Xe/Tượng/Mã, tốt b → Hậu/Xe/Tượng/Mã, ... tốt h. Mở menu phong cấp thử rồi click đúng vị trí quân được chọn.",
+            foreground="#555555",
+            wraplength=850,
+        ).pack(anchor="w", pady=(5, 0))
+
         action_row = ttk.Frame(outer)
         action_row.pack(fill="x", pady=(0, 10))
         self.start_button = ttk.Button(action_row, text="BẮT ĐẦU", command=self._toggle_running)
@@ -253,7 +293,7 @@ class ChessNguLonApp:
             font=("Segoe UI", 10, "bold"),
         ).pack(side="left", padx=12)
 
-        status_box = ttk.LabelFrame(outer, text="3. Trạng thái", padding=12)
+        status_box = ttk.LabelFrame(outer, text="4. Trạng thái", padding=12)
         status_box.pack(fill="both", expand=True)
         ttk.Label(
             status_box,
