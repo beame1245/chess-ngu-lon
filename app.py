@@ -820,11 +820,16 @@ class ChessNguLonApp:
         # Piece placement is read from the cropped live screen. A still image
         # cannot reveal castling history, so first discard rights that are
         # physically impossible for the currently placed kings/rooks.
-        requested_turn = "w" if self.first_turn_var.get() == "Trắng" else "b"
+        requested_turn = (
+            self._recovery_turn
+            if self._recovery_turn is not None
+            else (chess.WHITE if self.first_turn_var.get() == "Trắng" else chess.BLACK)
+        )
+        requested_turn_fen = "w" if requested_turn == chess.WHITE else "b"
         requested_castling = self.castling_var.get().strip() or "-"
         try:
             board = chess.Board(
-                f"{placement} {requested_turn} {requested_castling} - 0 1"
+                f"{placement} {requested_turn_fen} {requested_castling} - 0 1"
             )
         except ValueError as exc:
             self.status_var.set(f"Không tạo được vị trí từ bàn cờ: {exc}")
@@ -862,6 +867,7 @@ class ChessNguLonApp:
             return
 
         self.board = board
+        self._recovery_turn = None
         self._auto_tab_latched = False
         detail = " ".join(notes)
         self.status_var.set(
@@ -901,6 +907,9 @@ class ChessNguLonApp:
 
         move = match_observed_move(self.board, placement)
         if move is None:
+            # A stable but unmatched position usually means the opponent has
+            # completed a move. Carry the expected next turn through auto Tab.
+            self._recovery_turn = not self.board.turn
             self._stop(
                 "Vị trí mới không khớp đúng một nước hợp lệ. Đã dừng để tránh thao tác sai."
             )
