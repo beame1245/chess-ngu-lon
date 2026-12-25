@@ -74,10 +74,10 @@ def infer_board_crop_box(
 
     # Outer board corners are half a square beyond the outermost centers.
     corners = [
-        point(-0.5, 8.0),
-        point(7.5, 8.0),
-        point(7.5, 0.0),
-        point(-0.5, 0.0),
+        point(-0.5, 8.5),
+        point(7.5, 8.5),
+        point(7.5, 0.5),
+        point(-0.5, 0.5),
     ]
     center = point(3.5, 4.5)
     file_neighbor = point(4.5, 4.5)
