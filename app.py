@@ -16,7 +16,7 @@ import chess
 
 from core.engine import analyze_best_move
 from core.hotkeys import GlobalInput
-from core.mouse_clicker import click_move, promotion_coordinate_key, promotion_coordinate_key
+from core.mouse_clicker import click_move, promotion_coordinate_key
 from core.recognition import Detection, capture_and_recognize, monitor_list
 
 ROOT = Path(__file__).resolve().parent
@@ -358,6 +358,9 @@ class ChessNguLonApp:
         self.promotion_calibration_var.set(f"Đã lưu {promo_count}/32 tọa độ phong cấp")
 
     def _toggle_calibration(self) -> None:
+        if self._promotion_calibration_key is not None:
+            self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh phong cấp trước.")
+            return
         if self.calibrating:
             self.calibrating = False
             self.square_centers = self._centers_before_calibration
@@ -430,6 +433,9 @@ class ChessNguLonApp:
             self._show_calibration_prompt()
 
     def _toggle_promotion_calibration(self) -> None:
+        if self.calibrating:
+            self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh 64 ô trước.")
+            return
         if self._promotion_calibration_key is not None:
             self._promotion_calibration_key = None
             self.promotion_calibration_button.configure(text="HIỆU CHỈNH MỤC NÀY")
