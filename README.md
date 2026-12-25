@@ -26,7 +26,7 @@ Có thể cài bằng PowerShell ngay trong thư mục dự án:
 
 ~~~powershell
 py -3.14 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python app.py
