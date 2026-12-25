@@ -43,7 +43,7 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 4. Làm theo lần lượt từ **a1** đến **h8**. Khi ứng dụng hỏi ô nào, click vào tâm đúng ô đó. Tọa độ được tự lưu vào settings.json.
 5. Chọn bên bạn chơi (Trắng hoặc Đen).
 6. Chọn **lượt đang đi** đúng với vị trí đang hiện trên màn hình và quyền nhập thành còn lại. Không cần nhập mã vị trí: ứng dụng đọc bố trí quân trực tiếp từ ảnh. Ảnh tĩnh không tự cho biết lượt đi, quyền nhập thành hoặc en-passant, nên các thông tin này cần chọn đúng khi bắt đầu theo dõi.
-7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng sẽ quét màn hình và chờ đến lượt bên bạn.
+7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng chụp màn hình, tự cắt vùng bàn cờ theo 64 tọa độ đã lưu rồi chờ đến lượt bên bạn.
 
 ## Thời gian suy nghĩ thích ứng
 
@@ -53,6 +53,8 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 
 ## Lưu ý quan trọng
 
+- Bộ nhận diện chỉ nhận ảnh vùng bàn cờ được suy ra từ 64 điểm click, không đưa toàn bộ ảnh màn hình vào bộ nhận diện. Vùng chụp bao phủ cả bàn và thêm khoảng đệm xung quanh.
+
 - **Click-to-move:** ứng dụng click ô nguồn rồi click ô đích. Không dùng mouse-down + drag.
 - Hiệu chỉnh khi bàn cờ ở đúng kích thước, vị trí, màn hình và hướng bạn sẽ dùng. Nếu di chuyển hoặc thay đổi kích thước bàn cờ/màn hình, cần hiệu chỉnh lại.
 - Tên 64 ô là tọa độ cờ vua đại số. Nếu bàn cờ xoay 180 độ, hãy đảm bảo bạn gán đúng tên ô theo tọa độ thật.
@@ -60,6 +62,10 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 - Nếu nhận diện không chắc chắn, trạng thái không khớp nước hợp lệ, click không làm bàn cờ đổi đúng vị trí, hoặc xuất hiện nước phong cấp, ứng dụng sẽ dừng thay vì click lặp. Nước phong cấp cần bạn tự chọn quân trong menu.
 - Hãy thử hiệu chỉnh và thao tác click trên bàn cờ thử nghiệm/offline trước. Chỉ sử dụng hỗ trợ tự động trong môi trường cho phép.
 - Ứng dụng dành cho Windows vì dùng global keyboard/mouse listeners.
+
+## Kiểm thử vùng chụp
+
+Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q` để kiểm tra suy ra vùng bàn cờ từ 64 điểm và xử lý tọa độ màn hình phụ.
 
 ## Cấu trúc
 
@@ -73,6 +79,8 @@ core/
   mouse_clicker.py
   recognition.py
   timing.py
+tests/
+  test_board_region.py
 requirements.txt
 setup_windows.bat
 run_windows.bat
