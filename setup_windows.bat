@@ -34,9 +34,11 @@ if exist ".venv\Scripts\python.exe" (
     echo Existing .venv uses a different Python version. Recreating it with Python 3.14...
     rmdir /s /q ".venv"
   )
-) else if exist ".venv" (
-  echo Removing incomplete virtual environment from the previous setup attempt...
-  rmdir /s /q ".venv"
+) else (
+  if exist ".venv" (
+    echo Removing incomplete virtual environment from the previous setup attempt...
+    rmdir /s /q ".venv"
+  )
 )
 
 if not exist ".venv\Scripts\python.exe" (
