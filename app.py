@@ -16,7 +16,7 @@ import chess
 
 from core.engine import analyze_best_move
 from core.hotkeys import GlobalInput
-from core.mouse_clicker import click_move, promotion_coordinate_key
+from core.mouse_clicker import click_move, promotion_coordinate_key, promotion_coordinate_key
 from core.recognition import Detection, capture_and_recognize, monitor_list
 
 ROOT = Path(__file__).resolve().parent
@@ -120,7 +120,7 @@ class ChessNguLonApp:
         self.interval_var = tk.StringVar(value=str(DEFAULT_INTERVAL))
         self.max_think_var = tk.StringVar(value=str(int(DEFAULT_MAX_THINK)))
         self.auto_tab_delay_var = tk.StringVar(value=f"{load_auto_tab_delay():g}")
-        self.promotion_choice_var = tk.StringVar(value=PROMOTION_KEYS[0])
+        self.promotion_choice_var = tk.StringVar(value=PROMOTION_LABELS[PROMOTION_KEYS[0]])
         self.status_var = tk.StringVar(value="Sẵn sàng. Hiệu chỉnh 64 ô trước khi bắt đầu.")
         self.calibration_var = tk.StringVar()
         self.promotion_calibration_var = tk.StringVar()
@@ -259,9 +259,9 @@ class ChessNguLonApp:
         self.promotion_combo = ttk.Combobox(
             promotion_row,
             textvariable=self.promotion_choice_var,
-            values=PROMOTION_KEYS,
+            values=list(PROMOTION_LABELS.values()),
             state="readonly",
-            width=12,
+            width=22,
         )
         self.promotion_combo.pack(side="left")
         self.promotion_calibration_button = ttk.Button(
@@ -441,7 +441,8 @@ class ChessNguLonApp:
             self._refresh_monitors()
         if not self.monitors:
             return
-        key = self.promotion_choice_var.get().strip()
+        selected_label = self.promotion_choice_var.get().strip()
+        key = next((k for k, label in PROMOTION_LABELS.items() if label == selected_label), "")
         if key not in PROMOTION_KEYS:
             return
         self._promotion_calibration_key = key
@@ -456,7 +457,7 @@ class ChessNguLonApp:
         self._stop() if self.running else self._start()
 
     def _start(self) -> None:
-        if self.calibrating:
+        if self.calibrating or self._promotion_calibration_key is not None:
             self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh trước.")
             return
         missing = [s for s in SQUARE_ORDER if s not in self.square_centers]
@@ -774,11 +775,14 @@ class ChessNguLonApp:
             if move not in self.board.legal_moves:
                 raise ValueError("Nước Stockfish trả về không còn hợp lệ.")
             if move.promotion is not None:
-                self._stop(
-                    f"Stockfish chọn {result['san']} (phong cấp). "
-                    "Đã dừng trước khi click để bạn tự chọn quân phong cấp."
-                )
-                return
+                required_key = promotion_coordinate_key(move)
+                if required_key not in self.promotion_centers:
+                    self._stop(
+                        f"Stockfish chọn {result['san']}, nhưng chưa lưu tọa độ riêng "
+                        f"cho {PROMOTION_LABELS[required_key]}. "
+                        "Hãy hiệu chỉnh đúng mục đó trước khi chạy tiếp."
+                    )
+                    return
 
             after = self.board.copy(stack=True)
             after.push(move)
@@ -803,7 +807,12 @@ class ChessNguLonApp:
 
             def click_worker() -> None:
                 try:
-                    click_move(move, self.square_centers, cancel_event=cancel_event)
+                    click_move(
+                        move,
+                        self.square_centers,
+                        promotion_centers=self.promotion_centers,
+                        cancel_event=cancel_event,
+                    )
                     self.events.put(("click_done", (session, move.uci())))
                 except Exception as exc:
                     self.events.put(("click_error", (session, str(exc))))
@@ -817,7 +826,7 @@ class ChessNguLonApp:
             while True:
                 kind, payload = self.events.get_nowait()
                 if kind == "toggle_run":
-                    if self.calibrating:
+                    if self.calibrating or self._promotion_calibration_key is not None:
                         self.status_var.set("Đang hiệu chỉnh; hãy hoàn tất hoặc hủy trước.")
                     else:
                         self._toggle_running()
@@ -849,7 +858,7 @@ class ChessNguLonApp:
                     elif kind == "click_done":
                         if self.running:
                             self.status_var.set(
-                                f"Đã gửi hai click cho {payload[1]}; đang chờ xác nhận bàn cờ."
+                                f"Đã gửi thao tác click cho {payload[1]}; đang chờ xác nhận bàn cờ."
                             )
                     elif kind == "click_error":
                         if self.running:
