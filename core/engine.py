@@ -124,6 +124,8 @@ def _analyse_cancellable(
                 raise InterruptedError("Stockfish analysis was stopped.")
         if cancel_event is not None and cancel_event.is_set():
             raise InterruptedError("Stockfish analysis was stopped.")
+        if multipv > 1:
+            return [dict(item) for item in analysis.multipv]
         return dict(analysis.info)
     finally:
         try:
@@ -173,8 +175,9 @@ def analyze_best_move(
                 engine, board, probe_time, min(3, legal_count), cancel_event
             )
             remaining_budget = max(0.08, float(max_seconds) - probe_time)
+            probe_items = probe if isinstance(probe, list) else [probe]
             search_seconds, complexity, reason = choose_think_time(
-                board, [probe], max_seconds=remaining_budget
+                board, probe_items, max_seconds=remaining_budget
             )
             result = _analyse_cancellable(
                 engine, board, search_seconds, 1, cancel_event
