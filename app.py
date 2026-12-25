@@ -541,6 +541,7 @@ class ChessNguLonApp:
         self._analyzed_fen = fen_snapshot
         board_copy = self.board.copy(stack=True)
         session = self.session_id
+        analysis_cancel = self.stop_event
         try:
             max_think = float(self.max_think_var.get())
         except ValueError:
@@ -552,7 +553,7 @@ class ChessNguLonApp:
                 result = analyze_best_move(
                     board_copy,
                     max_seconds=max_think,
-                    cancel_event=self.stop_event,
+                    cancel_event=analysis_cancel,
                 )
                 self.events.put(("analysis_done", (session, fen_snapshot, result)))
             except Exception as exc:
