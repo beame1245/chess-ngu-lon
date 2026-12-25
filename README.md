@@ -12,9 +12,11 @@
 
 - **BẮT ĐẦU / DỪNG** trong cửa sổ, hoặc nhấn **Tab** ở bất kỳ đâu để bật/tắt quét và click tự động.
 - Nhấn **F8** ở bất kỳ đâu để ẩn/hiện cửa sổ điều khiển. Ẩn cửa sổ không làm dừng ứng dụng.
-- **HIỆU CHỈNH 64 Ô** lần lượt yêu cầu: a1, a2, …, a8, b1, …, h8. Mỗi lần chỉ click một lần vào tâm ô đang được hỏi. 64 điểm click cũng dùng để khoanh vùng chụp bàn cờ; ứng dụng không cần dò toàn màn hình.
+- **HIỆU CHỈNH 64 Ô** có hai hồ sơ: **Trắng ở dưới** và **Đen ở dưới**. Mỗi hồ sơ yêu cầu a1, a2, …, a8, b1, …, h8 theo ký hiệu ô ở hướng bàn đó. Cả hai bộ được lưu riêng. 64 điểm click dùng để khoanh vùng chụp bàn cờ.
 - **Tự nhấn Tab sau lỗi (giây):** đặt K giây. Khi lỗi “Vị trí mới không khớp đúng một nước hợp lệ” xuất hiện, app chờ K giây rồi phát đúng một lần sự kiện Tab. Không lặp theo chu kỳ khi lỗi vẫn còn trên màn hình. Chỉ lên lịch lại sau khi app đã đồng bộ được một vị trí hợp lệ rồi gặp lỗi mới.
-- Ứng dụng đợi đúng lượt bên bạn mới phân tích và click. Nước của đối phương được nhận diện trước khi cập nhật lượt.
+- Ứng dụng tự đọc `orientation` của ảnh đầu tiên trong mỗi phiên: Trắng ở cạnh dưới thì bên bạn là Trắng; Đen ở cạnh dưới thì bên bạn là Đen. Màu này được khóa trong phiên, không đổi theo từng khung hình.
+- Khi bạn nhấn Tab để dừng thủ công, màu quân được xóa khỏi phiên; nhấn Tab để bắt đầu lại sẽ nhận diện cạnh dưới một lần nữa. Riêng Tab tự động sau lỗi đồng bộ giữ nguyên màu quân đã nhận diện.
+- Ô **Lượt đang đi** là lượt hiện tại khi bắt đầu theo dõi, không phải lựa chọn màu quân của bạn. Sau mỗi nước được nhận diện, ứng dụng tự cập nhật lượt này.
 
 ## Cài đặt trên Windows 10/11
 
@@ -41,11 +43,11 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 1. Mở bàn cờ trên màn hình muốn quan sát, giữ nguyên kích thước/vị trí bàn trong lúc dùng.
 2. Mở ứng dụng và chọn đúng màn hình.
 3. Nhấn **HIỆU CHỈNH 64 Ô**.
-4. Làm theo lần lượt từ **a1** đến **h8**. Khi ứng dụng hỏi ô nào, click vào tâm đúng ô đó. Tọa độ được tự lưu vào settings.json.
-5. Chọn bên bạn chơi (Trắng hoặc Đen).
-6. Chọn **lượt đang đi** đúng với vị trí đang hiện trên màn hình. Ứng dụng tự loại quyền nhập thành không còn khả thi dựa trên vị trí vua/xe; nếu thế cờ cho thấy bên đang chọn không đúng lượt (vua bên kia đang bị chiếu), ứng dụng sẽ tự sửa lượt đi. Trường hợp vua và xe còn ở ô gốc nhưng trước đó đã di chuyển rồi quay về, ảnh tĩnh không thể biết lịch sử này.
-7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng chụp màn hình, tự cắt vùng bàn cờ theo 64 tọa độ đã lưu rồi chờ đến lượt bên bạn.
-8. Mở mục **Hiệu chỉnh riêng 32 tọa độ phong cấp**. Chọn từng mục (ví dụ **Tốt a → Mã**), mở menu phong cấp thử trên bàn cờ, rồi nhấn **HIỆU CHỈNH MỤC NÀY** và click đúng vị trí quân Mã trong menu. Lặp riêng cho từng file a–h và từng quân Hậu/Xe/Tượng/Mã. Mỗi tọa độ được lưu ngay vào settings.json.
+4. Hiệu chỉnh bộ **Trắng ở dưới** từ a1 đến h8. Nếu bàn cờ tự xoay khi đổi bên, đổi lựa chọn sang **Đen ở dưới** và hiệu chỉnh riêng bộ thứ hai từ a1 đến h8 theo nhãn ở hướng đó. Hồ sơ cũ `square_centers` được tự giữ lại làm bộ Trắng.
+5. Chọn **Lượt đang đi** đúng với vị trí trên màn hình. Bạn không cần chọn màu quân của mình; ứng dụng tự nhận từ màu ở cạnh dưới khi bắt đầu. Quyền nhập thành không còn khả thi sẽ được tự loại.
+6. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng nhận diện hướng bàn một lần, khóa màu quân của bạn trong phiên, rồi chụp và theo dõi bàn cờ.
+7. Trong mục tọa độ phong cấp, chọn riêng **Trắng ở dưới** hoặc **Đen ở dưới**. Với mỗi hướng, hiệu chỉnh 32 mục **Ô cuối a–h × Hậu/Xe/Tượng/Mã**. Ví dụ tốt từ b7 ăn sang c8 rồi phong Mã thì dùng **Ô cuối c → Mã**, không phải cột xuất phát b. Mở menu phong cấp thử, chọn mục, nhấn **HIỆU CHỈNH MỤC NÀY** và click vị trí quân đúng. Mỗi điểm lưu ngay.
+8. Màu quân được nhận diện lại khi bạn tự nhấn Tab để dừng rồi nhấn Tab bắt đầu phiên mới. Nếu ứng dụng tự Tab để khôi phục lỗi đồng bộ, màu quân và lượt kế tiếp được giữ lại.
 
 ## Thời gian suy nghĩ thích ứng
 
@@ -59,11 +61,11 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 
 - **Click-to-move:** ứng dụng click ô nguồn rồi click ô đích. Không dùng mouse-down + drag.
 - Hiệu chỉnh khi bàn cờ ở đúng kích thước, vị trí, màn hình và hướng bạn sẽ dùng. Nếu di chuyển hoặc thay đổi kích thước bàn cờ/màn hình, cần hiệu chỉnh lại.
-- 64 tọa độ, 32 tọa độ phong cấp và thời gian tự Tab đều được lưu ngay trong `settings.json`, nạp lại khi mở app; không mất khi thoát app hoặc tắt máy. Xóa thư mục dự án/file settings thì dữ liệu sẽ mất.
-- Tên 64 ô là tọa độ cờ vua đại số. Nếu bàn cờ xoay 180 độ, hãy đảm bảo bạn gán đúng tên ô theo tọa độ thật.
+- Hai bộ 64 tọa độ theo hướng bàn, hai bộ 32 tọa độ phong cấp theo hướng bàn và thời gian tự Tab đều được lưu ngay trong `settings.json`, nạp lại khi mở app; không mất khi thoát app hoặc tắt máy. Xóa thư mục dự án/file settings thì dữ liệu sẽ mất.
+- Tên 64 ô là tọa độ cờ vua đại số. Nếu bàn cờ xoay 180 độ, hãy hiệu chỉnh bộ tọa độ riêng cho hướng Đen ở dưới; không dùng lại các điểm của hồ sơ Trắng ở dưới.
 - Ảnh tĩnh không cung cấp lịch sử en-passant, nên nước bắt tốt qua đường có thể không được nhận diện nếu bắt đầu đúng vào tình huống đặc biệt đó.
 - Nếu nhận diện không chắc chắn hoặc click không làm bàn cờ đổi đúng vị trí, ứng dụng sẽ dừng thay vì click lặp. Riêng lỗi “vị trí mới không khớp đúng một nước hợp lệ” có thể tự khởi động lại một lần sau thời gian Tab bạn cấu hình.
-- Nước phong cấp được thực hiện bằng ba click: ô nguồn, ô đích, rồi tọa độ riêng cho quân Hậu/Xe/Tượng/Mã của file tốt đó. Ví dụ tốt a phong Mã dùng tọa độ riêng `a_n`; tốt a phong Hậu dùng `a_q`; tốt b phong Mã là `b_n`. Tổng cộng 32 tọa độ độc lập. Nếu tọa độ đúng mục chưa được lưu, app báo chính xác mục còn thiếu và không click nhầm.
+- Nước phong cấp được thực hiện bằng ba click: ô nguồn, ô đích, rồi tọa độ chọn quân. Khóa tọa độ dùng **file của ô phong cấp cuối cùng** × loại quân, không dùng file xuất phát của tốt. Ví dụ tốt b7 ăn sang c8 phong Mã dùng `c_n`; tốt b2 ăn sang a1 phong Xe dùng `a_r`. Mỗi hướng bàn có đủ 32 điểm riêng; nếu thiếu điểm app báo đúng mục và không click sai.
 - Hãy thử hiệu chỉnh và thao tác click trên bàn cờ thử nghiệm/offline trước. Chỉ sử dụng hỗ trợ tự động trong môi trường cho phép.
 - Ứng dụng dành cho Windows vì dùng global keyboard/mouse listeners.
 
@@ -87,6 +89,7 @@ tests/
   test_board_region.py
   test_position_setup.py
   test_promotions.py
+  test_orientation_profiles.py
 requirements.txt
 setup_windows.bat
 run_windows.bat
