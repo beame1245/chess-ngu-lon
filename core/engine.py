@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -116,7 +117,11 @@ def analyze_best_move(
     engine_path = find_stockfish() or install_stockfish()
     engine: chess.engine.SimpleEngine | None = None
     try:
-        engine = chess.engine.SimpleEngine.popen_uci(str(engine_path), timeout=20)
+        engine = chess.engine.SimpleEngine.popen_uci(
+            str(engine_path),
+            timeout=20,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
         options = engine.options
         configure: dict[str, Any] = {}
         if "Threads" in options:
