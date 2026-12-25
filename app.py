@@ -227,16 +227,8 @@ class ChessNguLonApp:
             row=0, column=6, padx=5, sticky="w"
         )
 
-        ttk.Label(monitor_box, text="Bên của bạn:").grid(row=1, column=0, sticky="w", pady=(9, 0))
-        ttk.Combobox(
-            monitor_box,
-            textvariable=self.player_color_var,
-            values=("Trắng", "Đen"),
-            state="readonly",
-            width=10,
-        ).grid(row=1, column=1, padx=6, sticky="w", pady=(9, 0))
         ttk.Label(monitor_box, text="Lượt đang đi:").grid(
-            row=1, column=2, sticky="e", pady=(9, 0)
+            row=1, column=0, sticky="w", pady=(9, 0)
         )
         ttk.Combobox(
             monitor_box,
@@ -244,16 +236,17 @@ class ChessNguLonApp:
             values=("Trắng", "Đen"),
             state="readonly",
             width=10,
-        ).grid(row=1, column=3, padx=6, sticky="w", pady=(9, 0))
+        ).grid(row=1, column=1, padx=6, sticky="w", pady=(9, 0))
         ttk.Label(monitor_box, text="Nhập thành:").grid(
-            row=1, column=4, sticky="e", pady=(9, 0)
+            row=1, column=2, sticky="e", pady=(9, 0)
         )
         ttk.Entry(monitor_box, textvariable=self.castling_var, width=9).grid(
-            row=1, column=5, padx=5, sticky="w", pady=(9, 0)
+            row=1, column=3, padx=5, sticky="w", pady=(9, 0)
         )
-        ttk.Label(monitor_box, text="(đầu ván: KQkq)").grid(
-            row=1, column=6, sticky="w", pady=(9, 0)
-        )
+        ttk.Label(
+            monitor_box,
+            text="Quân của bạn: tự nhận theo màu ở cạnh dưới bàn cờ",
+        ).grid(row=1, column=4, columnspan=3, sticky="w", pady=(9, 0))
         ttk.Label(monitor_box, text="Tự nhấn Tab sau lỗi (giây):").grid(
             row=2, column=0, sticky="w", pady=(8, 0)
         )
@@ -275,10 +268,18 @@ class ChessNguLonApp:
             wraplength=850,
         ).pack(fill="x", pady=(0, 10))
 
-        calibration_box = ttk.LabelFrame(outer, text="2. Hiệu chỉnh 64 tọa độ", padding=10)
+        calibration_box = ttk.LabelFrame(outer, text="2. Hai bộ tọa độ 64 ô theo hướng bàn", padding=10)
         calibration_box.pack(fill="x", pady=(0, 10))
         row = ttk.Frame(calibration_box)
         row.pack(fill="x")
+        ttk.Label(row, text="Hiệu chỉnh bộ:").pack(side="left")
+        ttk.Combobox(
+            row,
+            textvariable=self.calibration_orientation_var,
+            values=list(ORIENTATION_LABELS.values()),
+            state="readonly",
+            width=16,
+        ).pack(side="left", padx=6)
         self.calibration_button = ttk.Button(
             row, text="HIỆU CHỈNH 64 Ô", command=self._toggle_calibration
         )
@@ -290,15 +291,23 @@ class ChessNguLonApp:
         ).pack(side="left", padx=12)
         ttk.Label(
             calibration_box,
-            text="Thứ tự: a1, a2, …, a8, b1, …, h8. Khi được hỏi ô nào, click đúng tâm ô đó trên bàn cờ. Click một lần, không kéo.",
+            text="Hiệu chỉnh riêng khi Trắng ở dưới và khi Đen ở dưới. Mỗi bộ lần lượt a1, a2, …, a8, b1, …, h8 theo ký hiệu ô trên bàn. Mỗi điểm được lưu ngay sau khi click.",
             foreground="#555555",
             wraplength=850,
         ).pack(anchor="w", pady=(7, 0))
 
-        promotion_box = ttk.LabelFrame(outer, text="3. Hiệu chỉnh riêng 32 tọa độ phong cấp", padding=10)
+        promotion_box = ttk.LabelFrame(outer, text="3. Tọa độ phong cấp theo ô đích (riêng từng hướng)", padding=10)
         promotion_box.pack(fill="x", pady=(0, 10))
         promotion_row = ttk.Frame(promotion_box)
         promotion_row.pack(fill="x")
+        self.promotion_orientation_combo = ttk.Combobox(
+            promotion_row,
+            textvariable=self.promotion_orientation_var,
+            values=list(ORIENTATION_LABELS.values()),
+            state="readonly",
+            width=16,
+        )
+        self.promotion_orientation_combo.pack(side="left")
         self.promotion_combo = ttk.Combobox(
             promotion_row,
             textvariable=self.promotion_choice_var,
@@ -306,7 +315,7 @@ class ChessNguLonApp:
             state="readonly",
             width=22,
         )
-        self.promotion_combo.pack(side="left")
+        self.promotion_combo.pack(side="left", padx=6)
         self.promotion_calibration_button = ttk.Button(
             promotion_row,
             text="HIỆU CHỈNH MỤC NÀY",
@@ -320,7 +329,7 @@ class ChessNguLonApp:
         ).pack(anchor="w", pady=(6, 0))
         ttk.Label(
             promotion_box,
-            text="Mỗi ô chọn là một tọa độ độc lập: tốt a → Hậu/Xe/Tượng/Mã, tốt b → Hậu/Xe/Tượng/Mã, ... tốt h. Mở menu phong cấp thử rồi click đúng vị trí quân được chọn.",
+            text="Mỗi ô chọn là file đích ở hàng cuối × loại quân. Ví dụ tốt từ b7 ăn sang c8 rồi phong Mã thì dùng mục Ô cuối c → Mã. Trắng ở dưới và Đen ở dưới có bộ tọa độ riêng.",
             foreground="#555555",
             wraplength=850,
         ).pack(anchor="w", pady=(5, 0))
