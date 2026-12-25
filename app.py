@@ -17,6 +17,7 @@ import chess
 from core.engine import analyze_best_move
 from core.hotkeys import GlobalInput
 from core.mouse_clicker import click_move, promotion_coordinate_key
+from core.orientation import normalize_board_orientation, player_color_from_orientation
 from core.recognition import Detection, capture_and_recognize, monitor_list
 
 ROOT = Path(__file__).resolve().parent
@@ -111,15 +112,6 @@ def orientation_label(orientation: str) -> str:
 
 def promotion_label(key: str) -> str:
     return f"Ô cuối {key[0]} → {PROMOTION_TYPES[key[2]]}"
-
-
-def player_color_from_orientation(orientation: str) -> chess.Color:
-    normalized = str(orientation).strip().lower()
-    if normalized == "white":
-        return chess.WHITE
-    if normalized == "black":
-        return chess.BLACK
-    raise ValueError(f"Không xác định được màu quân ở cạnh dưới: {orientation!r}")
 
 
 def match_observed_move(board: chess.Board, placement: str) -> chess.Move | None:
@@ -762,8 +754,9 @@ class ChessNguLonApp:
             return
 
         if self._session_orientation is None:
-            detected_orientation = str(detection.orientation).strip().lower()
-            if detected_orientation not in ORIENTATIONS:
+            try:
+                detected_orientation = normalize_board_orientation(detection.orientation)
+            except ValueError:
                 self._stop(
                     "Không đọc được hướng bàn cờ để xác định quân ở cạnh dưới. "
                     "Hãy kiểm tra ảnh bàn cờ và hiệu chỉnh lại hai bộ tọa độ."
