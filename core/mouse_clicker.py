@@ -18,11 +18,11 @@ PROMOTION_SUFFIX = {
 
 
 def promotion_coordinate_key(move: chess.Move) -> str:
-    """Return an independent coordinate key such as 'a_n' for a-file knight promotion."""
+    """Return an independent coordinate key such as 'c_n' when a pawn promotes on c8 or c1."""
     if move.promotion not in PROMOTION_SUFFIX:
         raise ValueError("Loại phong cấp không hợp lệ.")
-    file_name = chess.square_name(move.from_square)[0]
-    return f"{file_name}_{PROMOTION_SUFFIX[move.promotion]}"
+    destination_file = chess.square_name(move.to_square)[0]
+    return f"{destination_file}_{PROMOTION_SUFFIX[move.promotion]}"
 
 
 def click_move(
@@ -50,7 +50,7 @@ def click_move(
         key = promotion_coordinate_key(move)
         if promotion_centers is None or key not in promotion_centers:
             raise ValueError(
-                f"Chưa hiệu chỉnh tọa độ phong cấp riêng cho tốt {key[0]} "
+                f"Chưa hiệu chỉnh tọa độ phong cấp riêng tại ô cuối {key[0]} "
                 f"→ {PROMOTION_SUFFIX[move.promotion].upper()}. "
                 "Hãy hiệu chỉnh đúng mục này trước khi chạy."
             )
@@ -94,5 +94,5 @@ def click_move(
             promotion_pause_seconds,
             "Đã dừng sau click ô đích; chưa chọn quân phong cấp.",
         )
-        # Click 3: choose this pawn-file + piece-type's individually calibrated point.
+        # Click 3: choose this destination-file + piece-type's individually calibrated point.
         click(promotion_point, wait_before=0.03)
