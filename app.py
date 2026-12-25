@@ -401,28 +401,37 @@ class ChessNguLonApp:
             delay = float(self.auto_tab_delay_var.get())
         except (ValueError, AttributeError):
             delay = DEFAULT_AUTO_TAB_DELAY
-        save_settings(self.square_centers, self.promotion_centers, delay)
+        save_settings(self.square_profiles, self.promotion_profiles, delay)
 
     def _refresh_calibration_status(self) -> None:
-        count = sum(square in self.square_centers for square in SQUARE_ORDER)
-        self.calibration_var.set(f"Đã lưu {count}/64 tọa độ")
-        promo_count = sum(key in self.promotion_centers for key in PROMOTION_KEYS)
-        self.promotion_calibration_var.set(f"Đã lưu {promo_count}/32 tọa độ phong cấp")
+        white_count = sum(s in self.square_profiles["white"] for s in SQUARE_ORDER)
+        black_count = sum(s in self.square_profiles["black"] for s in SQUARE_ORDER)
+        self.calibration_var.set(
+            f"Trắng: {white_count}/64 · Đen: {black_count}/64"
+        )
+        white_promos = sum(k in self.promotion_profiles["white"] for k in PROMOTION_KEYS)
+        black_promos = sum(k in self.promotion_profiles["black"] for k in PROMOTION_KEYS)
+        self.promotion_calibration_var.set(
+            f"Trắng: {white_promos}/32 · Đen: {black_promos}/32"
+        )
 
     def _toggle_calibration(self) -> None:
         if self._promotion_calibration_key is not None:
             self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh phong cấp trước.")
             return
         if self.calibrating:
+            orientation = self._calibration_orientation
+            if orientation is not None:
+                self.square_profiles[orientation] = self._centers_before_calibration
             self.calibrating = False
-            self.square_centers = self._centers_before_calibration
-            self._save_all_settings()
+            self._calibration_orientation = None
             self.calibration_button.configure(text="HIỆU CHỈNH 64 Ô")
+            self._save_all_settings()
             self._refresh_calibration_status()
-            self.status_var.set("Đã hủy. Tọa độ cũ được giữ nguyên.")
+            self.status_var.set("Đã hủy hiệu chỉnh. Hồ sơ tọa độ trước đó được giữ nguyên.")
             return
         if self.running:
-            self._stop()
+            self._stop(clear_session_color=True)
         if not self.monitors:
             self._refresh_monitors()
         if not self.monitors:
@@ -433,8 +442,9 @@ class ChessNguLonApp:
             messagebox.showerror("Chọn màn hình", str(exc))
             return
 
-        self._centers_before_calibration = dict(self.square_centers)
-        self.square_centers = dict(self.square_centers)
+        orientation = orientation_from_label(self.calibration_orientation_var.get())
+        self._calibration_orientation = orientation
+        self._centers_before_calibration = dict(self.square_profiles[orientation])
         self._calibration_index = 0
         self.calibrating = True
         self._calibration_armed_after = time.monotonic() + 0.7
@@ -443,31 +453,47 @@ class ChessNguLonApp:
 
     def _show_calibration_prompt(self) -> None:
         square = SQUARE_ORDER[self._calibration_index]
-        prompt = f"HIỆU CHỈNH: click tâm ô {square} ({self._calibration_index + 1}/64)."
+        orientation = self._calibration_orientation or "white"
+        prompt = (
+            f"{orientation_label(orientation)} — click tâm ô {square} "
+            f"({self._calibration_index + 1}/64)."
+        )
         self.status_var.set(prompt)
-        self.calibration_var.set(f"Đang chờ {square} — {self._calibration_index + 1}/64")
+        self.calibration_var.set(
+            f"Đang hiệu chỉnh {orientation_label(orientation)}: "
+            f"{self._calibration_index + 1}/64"
+        )
 
     def _accept_calibration_click(self, point: tuple[int, int]) -> None:
         if time.monotonic() < self._calibration_armed_after:
             return
+
         if self._promotion_calibration_key is not None:
+            orientation = self._promotion_calibration_orientation
             key = self._promotion_calibration_key
-            self.promotion_centers[key] = [int(point[0]), int(point[1])]
+            if orientation is None:
+                return
+            self.promotion_profiles[orientation][key] = [int(point[0]), int(point[1])]
             try:
                 self._save_all_settings()
             except OSError as exc:
                 self.status_var.set(f"Không lưu được tọa độ {key}: {exc}")
                 return
             self._promotion_calibration_key = None
+            self._promotion_calibration_orientation = None
             self.promotion_calibration_button.configure(text="HIỆU CHỈNH MỤC NÀY")
             self._refresh_calibration_status()
-            self.status_var.set(f"Đã lưu riêng {PROMOTION_LABELS[key]}: {point}.")
+            self.status_var.set(
+                f"Đã lưu {orientation_label(orientation)} — "
+                f"{PROMOTION_LABELS[key]} tại {point}."
+            )
             return
 
-        if not self.calibrating:
+        if not self.calibrating or self._calibration_orientation is None:
             return
+        orientation = self._calibration_orientation
         square = SQUARE_ORDER[self._calibration_index]
-        self.square_centers[square] = [int(point[0]), int(point[1])]
+        self.square_profiles[orientation][square] = [int(point[0]), int(point[1])]
         try:
             self._save_all_settings()
         except OSError as exc:
@@ -478,8 +504,11 @@ class ChessNguLonApp:
 
         if self._calibration_index == len(SQUARE_ORDER):
             self.calibrating = False
-            self.calibration_button.configure(text="HIỆU CHỈNH LẠI 64 Ô")
-            self.status_var.set("Đã lưu đủ 64 tọa độ. Có thể nhấn BẮT ĐẦU hoặc Tab.")
+            self._calibration_orientation = None
+            self.calibration_button.configure(text="HIỆU CHỈNH 64 Ô")
+            self.status_var.set(
+                f"Đã lưu đủ 64 tọa độ cho {orientation_label(orientation)}."
+            )
             self._refresh_calibration_status()
         else:
             self._show_calibration_prompt()
@@ -490,25 +519,28 @@ class ChessNguLonApp:
             return
         if self._promotion_calibration_key is not None:
             self._promotion_calibration_key = None
+            self._promotion_calibration_orientation = None
             self.promotion_calibration_button.configure(text="HIỆU CHỈNH MỤC NÀY")
-            self.status_var.set("Đã hủy hiệu chỉnh tọa độ phong cấp; tọa độ cũ được giữ nguyên.")
+            self.status_var.set("Đã hủy hiệu chỉnh phong cấp; tọa độ cũ được giữ nguyên.")
             return
         if self.running:
-            self._stop()
+            self._stop(clear_session_color=True)
         if not self.monitors:
             self._refresh_monitors()
         if not self.monitors:
             return
+        orientation = orientation_from_label(self.promotion_orientation_var.get())
         selected_label = self.promotion_choice_var.get().strip()
         key = next((k for k, label in PROMOTION_LABELS.items() if label == selected_label), "")
         if key not in PROMOTION_KEYS:
             return
         self._promotion_calibration_key = key
+        self._promotion_calibration_orientation = orientation
         self._calibration_armed_after = time.monotonic() + 0.7
         self.promotion_calibration_button.configure(text="HỦY HIỆU CHỈNH")
         self.status_var.set(
-            f"{PROMOTION_LABELS[key]}: mở menu phong cấp thử rồi click đúng vị trí "
-            f"{PROMOTION_TYPES[key[2]]} để lưu tọa độ riêng."
+            f"{orientation_label(orientation)} — {PROMOTION_LABELS[key]}: "
+            "mở menu phong cấp thử, rồi click đúng vị trí quân cần lưu."
         )
 
     def _toggle_running(self) -> None:
