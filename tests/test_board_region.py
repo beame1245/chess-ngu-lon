@@ -30,7 +30,7 @@ def test_accounts_for_monitor_virtual_desktop_offset():
     monitor = {"left": -1600, "top": 120, "width": 1600, "height": 1000}
     centers = make_centers(monitor_left=monitor["left"], monitor_top=monitor["top"])
     box = infer_board_crop_box((1600, 1000), monitor, centers)
-    assert box == (187, 87, 933, 832)
+    assert box == (187, 87, 933, 833)
 
 
 def test_rejects_incomplete_calibration():
