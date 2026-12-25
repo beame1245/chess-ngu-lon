@@ -17,7 +17,7 @@
 
 ## Cài đặt trên Windows 10/11
 
-1. Cài **Python 3.12 bản 64-bit**, bật Python Launcher (lệnh py).
+1. Cài Python Install Manager (lệnh py). Bộ cài sẽ tự cài Python 3.14 nếu máy chưa có. Bạn có thể giữ Python 3.15; dự án dùng môi trường riêng Python 3.14 vì ONNX Runtime trên Windows hiện chưa có wheel CPython 3.15.
 2. Tải ZIP của repo này bằng **Code → Download ZIP**, rồi giải nén.
 3. Chạy file setup_windows.bat.
 4. Mỗi lần dùng, chạy run_windows.bat.
@@ -25,7 +25,7 @@
 Có thể cài bằng PowerShell ngay trong thư mục dự án:
 
 ~~~powershell
-py -3.12 -m venv .venv
+py -3.14 -m venv .venv
 .\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
