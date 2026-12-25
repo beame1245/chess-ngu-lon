@@ -41,7 +41,7 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 3. Nhấn **HIỆU CHỈNH 64 Ô**.
 4. Làm theo lần lượt từ **a1** đến **h8**. Khi ứng dụng hỏi ô nào, click vào tâm đúng ô đó. Tọa độ được tự lưu vào settings.json.
 5. Chọn bên bạn chơi (Trắng hoặc Đen).
-6. Nếu bắt đầu ván mới, chọn lượt đi đầu tiên và quyền nhập thành (thường là KQkq). Nếu đang ở giữa ván, nhập **FEN đầy đủ**; ảnh chụp không thể cho biết lượt đi, quyền nhập thành hoặc lịch sử en-passant.
+6. Nếu bắt đầu ván mới, hãy để trống ô FEN, chọn lượt đi đầu tiên và quyền nhập thành (thường là KQkq). Nếu đang ở giữa ván, nhập **FEN đầy đủ**; ảnh chụp không thể cho biết lượt đi, quyền nhập thành hoặc lịch sử en-passant. Khi chuyển sang một ván mới sau phiên trước, hãy xóa FEN cũ.
 7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng sẽ quét màn hình và chờ đến lượt bên bạn.
 
 ## Thời gian suy nghĩ thích ứng
