@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import queue
 import threading
 import time
@@ -15,7 +16,7 @@ import chess
 
 from core.engine import analyze_best_move
 from core.hotkeys import GlobalInput
-from core.mouse_clicker import click_move
+from core.mouse_clicker import click_move, promotion_coordinate_key
 from core.recognition import Detection, capture_and_recognize, monitor_list
 
 ROOT = Path(__file__).resolve().parent
@@ -25,6 +26,10 @@ SQUARE_ORDER = [f"{file_name}{rank}" for file_name in FILES for rank in RANKS]
 MIN_CONFIDENCE = 0.58
 DEFAULT_INTERVAL = 0.8
 DEFAULT_MAX_THINK = 180.0
+DEFAULT_AUTO_TAB_DELAY = 3.0
+PROMOTION_TYPES = {"q": "Hậu", "r": "Xe", "b": "Tượng", "n": "Mã"}
+PROMOTION_KEYS = [f"{file_name}_{piece}" for file_name in FILES for piece in PROMOTION_TYPES]
+PROMOTION_LABELS = {key: f"Tốt {key[0]} → {PROMOTION_TYPES[key[2]]}" for key in PROMOTION_KEYS}
 
 
 def load_centers() -> dict[str, list[int]]:
@@ -42,11 +47,42 @@ def load_centers() -> dict[str, list[int]]:
         return {}
 
 
-def save_centers(centers: dict[str, list[int]]) -> None:
-    SETTINGS_FILE.write_text(
-        json.dumps({"square_centers": centers}, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+def load_promotion_centers() -> dict[str, list[int]]:
+    try:
+        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        saved = raw.get("promotion_centers", {})
+        return {
+            key: [int(saved[key][0]), int(saved[key][1])]
+            for key in PROMOTION_KEYS
+            if isinstance(saved.get(key), list)
+            and len(saved[key]) == 2
+            and all(isinstance(v, (int, float)) for v in saved[key])
+        }
+    except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError):
+        return {}
+
+
+def load_auto_tab_delay() -> float:
+    try:
+        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        return max(0.0, min(600.0, float(raw.get("auto_tab_delay_seconds", DEFAULT_AUTO_TAB_DELAY))))
+    except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError):
+        return DEFAULT_AUTO_TAB_DELAY
+
+
+def save_settings(
+    square_centers: dict[str, list[int]],
+    promotion_centers: dict[str, list[int]],
+    auto_tab_delay: float,
+) -> None:
+    payload = {
+        "square_centers": square_centers,
+        "promotion_centers": promotion_centers,
+        "auto_tab_delay_seconds": max(0.0, min(600.0, float(auto_tab_delay))),
+    }
+    temporary = SETTINGS_FILE.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temporary, SETTINGS_FILE)
 
 
 def match_observed_move(board: chess.Board, placement: str) -> chess.Move | None:
@@ -71,7 +107,11 @@ class ChessNguLonApp:
         self.global_input = GlobalInput(self.events)
         self.monitors: list[dict[str, int]] = []
         self.square_centers = load_centers()
+        self.promotion_centers = load_promotion_centers()
         self._centers_before_calibration: dict[str, list[int]] = {}
+        self._promotion_calibration_key: str | None = None
+        self._auto_tab_timer_id: str | None = None
+        self._auto_tab_latched = False
 
         self.monitor_var = tk.StringVar()
         self.player_color_var = tk.StringVar(value="Trắng")
@@ -79,8 +119,11 @@ class ChessNguLonApp:
         self.castling_var = tk.StringVar(value="KQkq")
         self.interval_var = tk.StringVar(value=str(DEFAULT_INTERVAL))
         self.max_think_var = tk.StringVar(value=str(int(DEFAULT_MAX_THINK)))
+        self.auto_tab_delay_var = tk.StringVar(value=f"{load_auto_tab_delay():g}")
+        self.promotion_choice_var = tk.StringVar(value=PROMOTION_KEYS[0])
         self.status_var = tk.StringVar(value="Sẵn sàng. Hiệu chỉnh 64 ô trước khi bắt đầu.")
         self.calibration_var = tk.StringVar()
+        self.promotion_calibration_var = tk.StringVar()
         self.position_var = tk.StringVar(value="Chưa nhận diện bàn cờ.")
         self.move_var = tk.StringVar(value="Chưa có nước đi.")
         self.think_var = tk.StringVar(value="Thời gian phân tích: —")
