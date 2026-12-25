@@ -338,7 +338,7 @@ class ChessNguLonApp:
         action_row.pack(fill="x", pady=(0, 10))
         self.start_button = ttk.Button(action_row, text="BẮT ĐẦU", command=self._toggle_running)
         self.start_button.pack(side="left")
-        ttk.Button(action_row, text="DỪNG", command=self._stop).pack(side="left", padx=8)
+        ttk.Button(action_row, text="DỪNG", command=self._manual_stop).pack(side="left", padx=8)
         ttk.Label(
             action_row,
             text="Tab: bắt đầu/dừng toàn cục     F8: ẩn/hiện cửa sổ",
@@ -695,8 +695,18 @@ class ChessNguLonApp:
 
         self._auto_tab_timer_id = self.root.after(int(delay * 1000), fire_once)
 
-    def _stop(self, reason: str | None = None) -> None:
+    def _stop(
+        self,
+        reason: str | None = None,
+        *,
+        clear_session_color: bool = False,
+    ) -> None:
         if not self.running:
+            if clear_session_color:
+                self._session_orientation = None
+                self._session_player_color = None
+                self._session_square_centers = {}
+                self._session_promotion_centers = {}
             return
         had_pending = self._pending_click is not None
         self.running = False
@@ -704,6 +714,13 @@ class ChessNguLonApp:
         self.stop_event.set()
         self._pending_click = None
         self.start_button.configure(text="BẮT ĐẦU")
+        if clear_session_color:
+            # A manual Tab/Stop ends this session. The next manual start will
+            # inspect the bottom side again exactly once.
+            self._session_orientation = None
+            self._session_player_color = None
+            self._session_square_centers = {}
+            self._session_promotion_centers = {}
         message = reason or "Đã dừng."
         if had_pending and reason is None:
             message += (
@@ -739,9 +756,44 @@ class ChessNguLonApp:
             self._stable_hits = 0
             return
 
+        if self._session_orientation is None:
+            detected_orientation = str(detection.orientation).strip().lower()
+            if detected_orientation not in ORIENTATIONS:
+                self._stop(
+                    "Không đọc được hướng bàn cờ để xác định quân ở cạnh dưới. "
+                    "Hãy kiểm tra ảnh bàn cờ và hiệu chỉnh lại hai bộ tọa độ."
+                )
+                return
+            missing = [
+                square for square in SQUARE_ORDER
+                if square not in self.square_profiles[detected_orientation]
+            ]
+            if missing:
+                self._stop(
+                    f"Nhận diện được {orientation_label(detected_orientation)}, "
+                    f"nhưng hồ sơ này còn thiếu {len(missing)} tọa độ."
+                )
+                return
+            self._session_orientation = detected_orientation
+            self._session_player_color = player_color_from_orientation(detected_orientation)
+            self._session_square_centers = dict(
+                self.square_profiles[detected_orientation]
+            )
+            self._session_promotion_centers = dict(
+                self.promotion_profiles[detected_orientation]
+            )
+            player_name = "Trắng" if self._session_player_color == chess.WHITE else "Đen"
+            self.status_var.set(
+                f"Đã nhận diện một lần: {player_name} ở cạnh dưới. "
+                "Giữ màu quân này trong suốt phiên."
+            )
+
+        # Lock to the orientation detected at session start. Do not flip the
+        # player's colour merely because a later frame is recognized differently.
         self.position_var.set(
-            f"Vùng khoanh từ 64 tọa độ: {detection.crop_box} · "
-            f"hướng bàn: {detection.orientation} · "
+            f"Vùng khoanh: {detection.crop_box} · "
+            f"bộ tọa độ: {orientation_label(self._session_orientation)} · "
+            f"quân của bạn: {'Trắng' if self._session_player_color == chess.WHITE else 'Đen'} · "
             + (
                 f"độ tin cậy: {detection.confidence:.0%}"
                 if detection.confidence is not None
