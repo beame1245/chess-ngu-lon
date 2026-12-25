@@ -100,8 +100,8 @@ class ChessNguLonApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         root.title("Chess Ngu Lon — Stockfish Click Assistant")
-        root.geometry("900x690")
-        root.minsize(820, 640)
+        root.geometry("1100x850")
+        root.minsize(980, 760)
 
         self.events: queue.Queue[tuple[str, Any]] = queue.Queue()
         self.global_input = GlobalInput(self.events)
