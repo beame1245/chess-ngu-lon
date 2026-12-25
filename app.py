@@ -867,6 +867,7 @@ class ChessNguLonApp:
             return
 
         self.board = board
+        self.first_turn_var.set("Trắng" if board.turn == chess.WHITE else "Đen")
         self._recovery_turn = None
         self._auto_tab_latched = False
         detail = " ".join(notes)
@@ -885,6 +886,9 @@ class ChessNguLonApp:
             pending = self._pending_click
             if placement == pending["expected"]:
                 self.board = pending["after"]
+                self.first_turn_var.set(
+                    "Trắng" if self.board.turn == chess.WHITE else "Đen"
+                )
                 self._pending_click = None
                 self._analyzed_fen = None
                 self.status_var.set("Đã xác nhận nước click trên bàn cờ.")
@@ -919,6 +923,9 @@ class ChessNguLonApp:
         mover = "Trắng" if self.board.turn == chess.WHITE else "Đen"
         san = self.board.san(move)
         self.board.push(move)
+        self.first_turn_var.set(
+            "Trắng" if self.board.turn == chess.WHITE else "Đen"
+        )
         self._auto_tab_latched = False
         self._pending_click = None
         self._analyzed_fen = None
