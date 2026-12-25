@@ -77,7 +77,6 @@ class ChessNguLonApp:
         self.player_color_var = tk.StringVar(value="Trắng")
         self.first_turn_var = tk.StringVar(value="Trắng")
         self.castling_var = tk.StringVar(value="KQkq")
-        self.fen_var = tk.StringVar()
         self.interval_var = tk.StringVar(value=str(DEFAULT_INTERVAL))
         self.max_think_var = tk.StringVar(value=str(int(DEFAULT_MAX_THINK)))
         self.status_var = tk.StringVar(value="Sẵn sàng. Hiệu chỉnh 64 ô trước khi bắt đầu.")
@@ -93,7 +92,6 @@ class ChessNguLonApp:
         self.session_id = 0
         self.stop_event = threading.Event()
         self.board: chess.Board | None = None
-        self._configured_start_board: chess.Board | None = None
         self._player_color = chess.WHITE
         self._stable_placement: str | None = None
         self._stable_hits = 0
@@ -151,7 +149,7 @@ class ChessNguLonApp:
             state="readonly",
             width=10,
         ).grid(row=1, column=1, padx=6, sticky="w", pady=(9, 0))
-        ttk.Label(monitor_box, text="Lượt đầu tiên:").grid(
+        ttk.Label(monitor_box, text="Lượt đang đi:").grid(
             row=1, column=2, sticky="e", pady=(9, 0)
         )
         ttk.Combobox(
@@ -171,15 +169,15 @@ class ChessNguLonApp:
             row=1, column=6, sticky="w", pady=(9, 0)
         )
 
-        fen_box = ttk.LabelFrame(outer, text="2. FEN ban đầu (chỉ cần khi bắt đầu giữa ván)", padding=10)
-        fen_box.pack(fill="x", pady=(0, 10))
-        ttk.Entry(fen_box, textvariable=self.fen_var).pack(fill="x")
         ttk.Label(
-            fen_box,
-            text="Ảnh không thể cho biết bên đi, quyền nhập thành và en-passant. Vào giữa ván thì nhập FEN đầy đủ.",
-            foreground="#666666",
+            outer,
+            text=(
+                "Ứng dụng dùng 64 điểm click để tự khoanh vùng bàn cờ và vùng viền xung quanh; "
+                "không cần nhập FEN. Bạn chỉ chọn đúng bên đang tới lượt khi bắt đầu."
+            ),
+            foreground="#555555",
             wraplength=850,
-        ).pack(anchor="w", pady=(5, 0))
+        ).pack(fill="x", pady=(0, 10))
 
         calibration_box = ttk.LabelFrame(outer, text="3. Hiệu chỉnh 64 tọa độ", padding=10)
         calibration_box.pack(fill="x", pady=(0, 10))
@@ -349,18 +347,16 @@ class ChessNguLonApp:
                 raise ValueError("Chu kỳ quét phải nằm trong 0.25–10 giây.")
             if not 1 <= max_think <= 180:
                 raise ValueError("Thời gian Stockfish tối đa phải nằm trong 1–180 giây.")
-            self._player_color = chess.WHITE if self.player_color_var.get() == "Trắng" else chess.BLACK
-            fen = self.fen_var.get().strip()
-            if fen:
-                initial = chess.Board(fen)
-                if not initial.is_valid():
-                    raise ValueError("FEN ban đầu không hợp lệ.")
-                self._configured_start_board = initial
-            else:
-                castling = self.castling_var.get().strip() or "-"
-                if any(c not in "KQkq-" for c in castling) or len(set(castling)) != len(castling):
-                    raise ValueError("Quyền nhập thành chỉ được gồm KQkq hoặc dấu -.")
-                self._configured_start_board = None
+            self._player_color = (
+                chess.WHITE if self.player_color_var.get() == "Trắng" else chess.BLACK
+            )
+            castling = self.castling_var.get().strip() or "-"
+            if (
+                any(c not in "KQkq-" for c in castling)
+                or len(set(castling)) != len(castling)
+                or ("-" in castling and castling != "-")
+            ):
+                raise ValueError("Quyền nhập thành chỉ được gồm KQkq hoặc dấu -.")
         except ValueError as exc:
             messagebox.showerror("Thiết lập chưa hợp lệ", str(exc))
             return
@@ -383,7 +379,13 @@ class ChessNguLonApp:
 
         self.scan_thread = threading.Thread(
             target=self._scan_loop,
-            args=(monitor_index, interval, current_session, session_stop),
+            args=(
+                monitor_index,
+                interval,
+                current_session,
+                session_stop,
+                dict(self.square_centers),
+            ),
             daemon=True,
         )
         self.scan_thread.start()
@@ -397,12 +399,10 @@ class ChessNguLonApp:
         self.stop_event.set()
         self._pending_click = None
         self.start_button.configure(text="BẮT ĐẦU")
-        if self.board is not None:
-            self.fen_var.set(self.board.fen())
         message = reason or "Đã dừng."
         if had_pending and reason is None:
             message += (
-                " Nếu nước vừa click đã vào bàn cờ, hãy cập nhật FEN hiện tại trước khi chạy lại."
+                " Nếu nước vừa click đã vào bàn cờ, hãy chọn đúng lượt đang đi rồi chạy lại."
             )
         self.status_var.set(message)
         self.move_var.set("Đã dừng click tự động.")
@@ -413,10 +413,11 @@ class ChessNguLonApp:
         interval: float,
         session: int,
         session_stop: threading.Event,
+        square_centers: dict[str, list[int]],
     ) -> None:
         while not session_stop.is_set():
             try:
-                detection = capture_and_recognize(monitor_index)
+                detection = capture_and_recognize(monitor_index, square_centers)
                 self.events.put(("detection", (session, detection)))
             except Exception as exc:
                 self.events.put(("scan_error", (session, str(exc))))
@@ -434,11 +435,12 @@ class ChessNguLonApp:
             return
 
         self.position_var.set(
-            f"Hướng bàn: {detection.orientation} · "
+            f"Vùng khoanh từ 64 tọa độ: {detection.crop_box} · "
+            f"hướng bàn: {detection.orientation} · "
             + (
-                f"confidence {detection.confidence:.0%}"
+                f"độ tin cậy: {detection.confidence:.0%}"
                 if detection.confidence is not None
-                else "không có confidence"
+                else "không có thông tin độ tin cậy"
             )
         )
         if detection.placement == self._stable_placement:
@@ -453,29 +455,26 @@ class ChessNguLonApp:
         self._process_stable_position(detection.placement)
 
     def _initialize_board(self, placement: str) -> None:
-        if self._configured_start_board is not None:
-            board = self._configured_start_board.copy(stack=True)
-            if board.board_fen() != placement:
-                self.status_var.set("FEN bạn nhập không khớp ảnh bàn cờ. Hãy kiểm tra lại FEN.")
-                return
-        else:
-            turn = "w" if self.first_turn_var.get() == "Trắng" else "b"
-            castling = self.castling_var.get().strip() or "-"
-            try:
-                board = chess.Board(f"{placement} {turn} {castling} - 0 1")
-            except ValueError as exc:
-                self.status_var.set(f"Không tạo được vị trí ban đầu: {exc}")
-                return
-            if not board.is_valid():
-                self.status_var.set(
-                    "Vị trí không hợp lệ với lượt đi/quyền nhập thành đã chọn. "
-                    "Hãy nhập FEN đầy đủ."
-                )
-                return
+        # The piece layout comes from the screen image. The user only supplies
+        # turn and castling metadata, which cannot be inferred from a still image.
+        turn = "w" if self.first_turn_var.get() == "Trắng" else "b"
+        castling = self.castling_var.get().strip() or "-"
+        try:
+            board = chess.Board(f"{placement} {turn} {castling} - 0 1")
+        except ValueError as exc:
+            self.status_var.set(f"Không tạo được vị trí từ bàn cờ: {exc}")
+            return
+        if not board.is_valid():
+            self.status_var.set(
+                "Vị trí quân nhận diện không hợp lệ với lượt đi/nhập thành đã chọn. "
+                "Kiểm tra lại hai thiết lập này."
+            )
+            return
 
         self.board = board
-        self.fen_var.set(board.fen())
-        self.status_var.set("Đã đồng bộ bàn cờ. Đang kiểm tra lượt đi.")
+        self.status_var.set(
+            "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình và đồng bộ trạng thái."
+        )
         self._maybe_analyze()
 
     def _process_stable_position(self, placement: str) -> None:
@@ -489,7 +488,6 @@ class ChessNguLonApp:
                 self.board = pending["after"]
                 self._pending_click = None
                 self._analyzed_fen = None
-                self.fen_var.set(self.board.fen())
                 self.status_var.set("Đã xác nhận nước click trên bàn cờ.")
                 self._maybe_analyze()
                 return
@@ -497,7 +495,7 @@ class ChessNguLonApp:
                 if time.monotonic() - pending["started"] > 9:
                     self._stop(
                         "Không thấy bàn cờ cập nhật sau hai click. Đã tự dừng để tránh click lặp. "
-                        "Kiểm tra tọa độ/cách click rồi đồng bộ FEN trước khi chạy lại."
+                        "Kiểm tra tọa độ/cách click, chọn đúng lượt hiện tại rồi chạy lại."
                     )
                 else:
                     self.status_var.set("Đã gửi hai click; đang chờ bàn cờ cập nhật…")
@@ -512,7 +510,7 @@ class ChessNguLonApp:
         if move is None:
             self._stop(
                 "Vị trí mới không khớp đúng một nước hợp lệ. Đã dừng để tránh thao tác sai; "
-                "hãy nhập FEN hiện tại rồi nhấn Tab."
+                "hãy chọn đúng lượt đang đi rồi nhấn Tab để đồng bộ lại từ màn hình."
             )
             return
 
@@ -521,7 +519,6 @@ class ChessNguLonApp:
         self.board.push(move)
         self._pending_click = None
         self._analyzed_fen = None
-        self.fen_var.set(self.board.fen())
         self.position_var.set(
             f"Đã nhận diện nước của {mover}: {san} ({move.uci()})."
         )
@@ -681,12 +678,13 @@ class ChessNguLonApp:
 
 
 def main() -> None:
-    root = tk.Tk()
+    # Set DPI awareness before creating Tk so mouse and screenshot coordinates match.
     try:
         from ctypes import windll
         windll.user32.SetProcessDPIAware()
     except (ImportError, AttributeError, OSError):
         pass
+    root = tk.Tk()
     try:
         style = ttk.Style(root)
         if "vista" in style.theme_names():
