@@ -1,28 +1,28 @@
 # Chess Ngu Lon — Stockfish Click Assistant
 
-Windows desktop app that observes a chessboard on a selected monitor, recognizes the position, asks Stockfish for **one best move**, then performs that move using **two separate mouse clicks**:
+Ứng dụng Windows quan sát bàn cờ trên màn hình, nhận diện vị trí, hỏi Stockfish **một nước tốt nhất**, rồi thực hiện nước đó bằng **hai lần click chuột riêng biệt**:
 
-1. Move to the saved center of the source square and click.
-2. Wait briefly.
-3. Move to the saved center of the destination square and click.
+1. Di chuyển con trỏ tới tâm ô nguồn và click.
+2. Chờ một khoảng ngắn.
+3. Di chuyển tới tâm ô đích và click.
 
-It does **not** drag the mouse. All 64 square centers are calibrated by the user and saved locally.
+**Không kéo-thả, không giữ chuột.** Tọa độ của cả 64 ô do bạn hiệu chỉnh và được lưu cục bộ.
 
-## Controls
+## Phím tắt và nút
 
-- **BẮT ĐẦU / DỪNG** in the window, or press **Tab** anywhere to toggle scanning and automatic clicking.
-- Press **F8** anywhere to hide/show the control window. Hiding the window does not stop the app.
-- **HIỆU CHỈNH 64 Ô** asks for each square in this order: a1, a2, …, a8, b1, …, h8. Click the center of the requested square once. Do not drag.
-- The app waits until the selected side is to move. It recognizes the opponent's move before analyzing the next position.
+- **BẮT ĐẦU / DỪNG** trong cửa sổ, hoặc nhấn **Tab** ở bất kỳ đâu để bật/tắt quét và click tự động.
+- Nhấn **F8** ở bất kỳ đâu để ẩn/hiện cửa sổ điều khiển. Ẩn cửa sổ không làm dừng ứng dụng.
+- **HIỆU CHỈNH 64 Ô** lần lượt yêu cầu: a1, a2, …, a8, b1, …, h8. Mỗi lần chỉ click một lần vào tâm ô đang được hỏi.
+- Ứng dụng đợi đúng lượt bên bạn mới phân tích và click. Nước của đối phương được nhận diện trước khi cập nhật lượt.
 
-## Install on Windows 10/11
+## Cài đặt trên Windows 10/11
 
-1. Install **Python 3.12 (64-bit)** and enable the Python Launcher (py).
-2. Download this repository with **Code → Download ZIP**, then extract it.
-3. Double-click setup_windows.bat.
-4. Double-click run_windows.bat.
+1. Cài **Python 3.12 bản 64-bit**, bật Python Launcher (lệnh py).
+2. Tải ZIP của repo này bằng **Code → Download ZIP**, rồi giải nén.
+3. Chạy file setup_windows.bat.
+4. Mỗi lần dùng, chạy run_windows.bat.
 
-Or use PowerShell in the project folder:
+Có thể cài bằng PowerShell ngay trong thư mục dự án:
 
 ~~~powershell
 py -3.12 -m venv .venv
@@ -32,35 +32,35 @@ pip install -r requirements.txt
 python app.py
 ~~~
 
-The first run downloads the chess-image recognition model (about 170 MB) and the latest stable official Windows Stockfish build if they are not already installed. Both are cached locally; the engine executable is stored under engines/ and is not committed to GitHub.
+Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (khoảng 170 MB) và bản Stockfish Windows x86-64 ổn định mới nhất từ GitHub chính thức nếu máy chưa có. Những file này được lưu trên máy; engine không được đưa vào GitHub.
 
-## First-time setup
+## Thiết lập lần đầu
 
-1. Open the chessboard on the monitor you intend to use.
-2. Open the app and select that monitor.
-3. Press **HIỆU CHỈNH 64 Ô**.
-4. Follow the prompt from **a1** through **h8**. Click the center of each named square. The app saves all screen coordinates in settings.json.
-5. Select your side (White or Black).
-6. For a brand-new game, set the initial side to move and castling rights (normally KQkq). For a game already in progress, enter its **complete FEN** instead; a screenshot cannot reveal side-to-move, castling or en-passant history.
-7. Press **BẮT ĐẦU** or **Tab**. The app scans the selected monitor and waits for your side's turn.
+1. Mở bàn cờ trên màn hình muốn quan sát.
+2. Mở ứng dụng và chọn đúng màn hình.
+3. Nhấn **HIỆU CHỈNH 64 Ô**.
+4. Làm theo lần lượt từ **a1** đến **h8**. Khi ứng dụng hỏi ô nào, click vào tâm đúng ô đó. Tọa độ được tự lưu vào settings.json.
+5. Chọn bên bạn chơi (Trắng hoặc Đen).
+6. Nếu bắt đầu ván mới, chọn lượt đi đầu tiên và quyền nhập thành (thường là KQkq). Nếu đang ở giữa ván, nhập **FEN đầy đủ**; ảnh chụp không thể cho biết lượt đi, quyền nhập thành hoặc lịch sử en-passant.
+7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng sẽ quét màn hình và chờ đến lượt bên bạn.
 
-## Adaptive Stockfish thinking time
+## Thời gian suy nghĩ thích ứng
 
-The app makes a short MultiPV probe to estimate how clear or ambiguous the position is, then spends more time where candidate moves are close and the position has more tactical/branching complexity. Easy or forced positions are returned quickly; very complex positions can use up to the configured cap (default **180 seconds**). The app returns one principal move only.
+Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ rõ ràng của vị trí, sau đó cấp thời gian tìm kiếm theo độ phức tạp. Nước ép buộc hoặc dễ nhận ra được trả về nhanh; vị trí có nhiều phương án sát nhau và nhiều yếu tố chiến thuật có thể dùng tới mức tối đa đã đặt (mặc định **180 giây**). Chỉ một nước cuối cùng được hiển thị và thực hiện.
 
-This is a heuristic allocation, not a promise that every human would rate a position's difficulty the same way. It does not read the chess website's clock.
+Đây là heuristic ước lượng độ khó, không phải thước đo tuyệt đối. Ứng dụng không đọc đồng hồ trên trang cờ.
 
-## Important notes
+## Lưu ý quan trọng
 
-- **Click-to-move only:** the app sends two left clicks (source, then destination) using the saved centers. It does not use mouse-down + drag.
-- Calibrate while the board is at the same size, position, monitor and orientation you will use. Recalibrate after moving/resizing the board or changing displays.
-- The 64 square names are algebraic chess coordinates. If the board is rotated, make sure each requested square is mapped to the correct algebraic square before clicking.
-- The initial board state needs a correct side to move and castling rights. Use a full FEN when starting mid-game.
-- If the recognizer is uncertain, the position becomes desynchronized, a click does not produce the expected move, or a promotion is required, the app stops rather than blindly repeating clicks. Promotions need a manual choice in the site's promotion UI.
-- Test calibration and click behavior on a local/offline board first. Only use automatic assistance where it is permitted by the environment's rules.
-- The app is designed for Windows because it uses global keyboard/mouse listeners.
+- **Click-to-move:** ứng dụng click ô nguồn rồi click ô đích. Không dùng mouse-down + drag.
+- Hiệu chỉnh khi bàn cờ ở đúng kích thước, vị trí, màn hình và hướng bạn sẽ dùng. Nếu di chuyển hoặc thay đổi kích thước bàn cờ/màn hình, cần hiệu chỉnh lại.
+- Tên 64 ô là tọa độ cờ vua đại số. Nếu bàn cờ xoay 180 độ, hãy đảm bảo bạn gán đúng tên ô theo tọa độ thật.
+- Khi bắt đầu giữa ván, hãy dùng FEN đầy đủ.
+- Nếu nhận diện không chắc chắn, trạng thái không khớp nước hợp lệ, click không làm bàn cờ đổi đúng vị trí, hoặc xuất hiện nước phong cấp, ứng dụng sẽ dừng thay vì click lặp. Nước phong cấp cần bạn tự chọn quân trong menu.
+- Hãy thử hiệu chỉnh và thao tác click trên bàn cờ thử nghiệm/offline trước. Chỉ sử dụng hỗ trợ tự động trong môi trường cho phép.
+- Ứng dụng dành cho Windows vì dùng global keyboard/mouse listeners.
 
-## Project layout
+## Cấu trúc
 
 ~~~text
 app.py
@@ -74,13 +74,13 @@ core/
 requirements.txt
 setup_windows.bat
 run_windows.bat
-settings.json       # created locally on first calibration; not committed
-engines/            # downloaded locally; not committed
+settings.json       # tạo cục bộ sau khi hiệu chỉnh; không đưa lên GitHub
+engines/            # engine tải về cục bộ; không đưa lên GitHub
 ~~~
 
-## Credits and licenses
+## Nguồn và giấy phép
 
-- [Stockfish](https://github.com/official-stockfish/Stockfish) is distributed under GPL-3.0. This app downloads the official stable Windows binary at runtime instead of committing it to this repository.
-- [chessimg2pos](https://pypi.org/project/chessimg2pos/) provides image-to-position recognition.
-- [python-chess](https://python-chess.readthedocs.io/) handles legal moves and UCI engine communication.
-- [pynput](https://pynput.readthedocs.io/) provides global input hooks and mouse control.
+- [Stockfish](https://github.com/official-stockfish/Stockfish) dùng giấy phép GPL-3.0. Ứng dụng tải bản Windows chính thức lúc chạy thay vì commit file thực thi vào repo.
+- [chessimg2pos](https://pypi.org/project/chessimg2pos/) nhận diện ảnh bàn cờ thành vị trí.
+- [python-chess](https://python-chess.readthedocs.io/) xử lý nước hợp lệ và giao tiếp UCI.
+- [pynput](https://pynput.readthedocs.io/) cung cấp global keyboard/mouse hooks và điều khiển click.
