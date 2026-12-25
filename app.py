@@ -475,6 +475,9 @@ class ChessNguLonApp:
             monitor_index = self._selected_monitor_index()
             interval = float(self.interval_var.get())
             max_think = float(self.max_think_var.get())
+            auto_tab_delay = float(self.auto_tab_delay_var.get())
+            if not 0 <= auto_tab_delay <= 600:
+                raise ValueError("Thời gian tự nhấn Tab phải nằm trong 0–600 giây.")
             if not 0.25 <= interval <= 10:
                 raise ValueError("Chu kỳ quét phải nằm trong 0.25–10 giây.")
             if not 1 <= max_think <= 180:
@@ -489,10 +492,12 @@ class ChessNguLonApp:
                 or ("-" in castling and castling != "-")
             ):
                 raise ValueError("Quyền nhập thành chỉ được gồm KQkq hoặc dấu -.")
-        except ValueError as exc:
+            self._save_all_settings()
+        except (ValueError, OSError) as exc:
             messagebox.showerror("Thiết lập chưa hợp lệ", str(exc))
             return
 
+        self._cancel_auto_tab_timer()
         self.session_id += 1
         current_session = self.session_id
         session_stop = threading.Event()
@@ -521,6 +526,35 @@ class ChessNguLonApp:
             daemon=True,
         )
         self.scan_thread.start()
+
+    def _cancel_auto_tab_timer(self) -> None:
+        if self._auto_tab_timer_id is not None:
+            try:
+                self.root.after_cancel(self._auto_tab_timer_id)
+            except tk.TclError:
+                pass
+            self._auto_tab_timer_id = None
+
+    def _schedule_one_shot_tab(self) -> None:
+        if self._auto_tab_latched:
+            return
+        self._auto_tab_latched = True
+        try:
+            delay = max(0.0, min(600.0, float(self.auto_tab_delay_var.get())))
+        except ValueError:
+            delay = DEFAULT_AUTO_TAB_DELAY
+        token = self.session_id
+        self.status_var.set(
+            self.status_var.get() + f" Tự nhấn Tab đúng một lần sau {delay:g} giây."
+        )
+
+        def fire_once() -> None:
+            self._auto_tab_timer_id = None
+            if token == self.session_id and not self.running:
+                # Queue exactly one copy of the same toggle event as the Tab hotkey.
+                self.events.put(("auto_tab_once", token))
+
+        self._auto_tab_timer_id = self.root.after(int(delay * 1000), fire_once)
 
     def _stop(self, reason: str | None = None) -> None:
         if not self.running:
@@ -632,6 +666,7 @@ class ChessNguLonApp:
             return
 
         self.board = board
+        self._auto_tab_latched = False
         detail = " ".join(notes)
         self.status_var.set(
             "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình."
@@ -671,14 +706,15 @@ class ChessNguLonApp:
         move = match_observed_move(self.board, placement)
         if move is None:
             self._stop(
-                "Vị trí mới không khớp đúng một nước hợp lệ. Đã dừng để tránh thao tác sai; "
-                "hãy chọn đúng lượt đang đi rồi nhấn Tab để đồng bộ lại từ màn hình."
+                "Vị trí mới không khớp đúng một nước hợp lệ. Đã dừng để tránh thao tác sai."
             )
+            self._schedule_one_shot_tab()
             return
 
         mover = "Trắng" if self.board.turn == chess.WHITE else "Đen"
         san = self.board.san(move)
         self.board.push(move)
+        self._auto_tab_latched = False
         self._pending_click = None
         self._analyzed_fen = None
         self.position_var.set(
@@ -789,6 +825,9 @@ class ChessNguLonApp:
                     self._toggle_window()
                 elif kind == "global_click":
                     self._accept_calibration_click(payload)
+                elif kind == "auto_tab_once":
+                    if payload == self.session_id and not self.running:
+                        self._toggle_running()
                 elif kind in {
                     "detection", "scan_error", "analysis_done",
                     "analysis_error", "click_done", "click_error",
@@ -832,6 +871,11 @@ class ChessNguLonApp:
             pass
 
     def _on_close(self) -> None:
+        self._cancel_auto_tab_timer()
+        try:
+            self._save_all_settings()
+        except (OSError, ValueError):
+            pass
         self.running = False
         self.session_id += 1
         self.stop_event.set()
