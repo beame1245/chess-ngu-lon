@@ -892,7 +892,7 @@ class ChessNguLonApp:
                 self._session_promotion_centers = {}
                 self._recovery_turn = None
                 self._current_turn_hint = None
-                self.first_turn_var.set("Tự nhận từ nước cuối")
+                self.first_turn_var.set("Tự nhận từ đồng hồ")
             return
         had_pending = self._pending_click is not None
         self.running = False
@@ -909,7 +909,7 @@ class ChessNguLonApp:
             self._session_promotion_centers = {}
             self._recovery_turn = None
             self._current_turn_hint = None
-            self.first_turn_var.set("Tự nhận từ nước cuối")
+            self.first_turn_var.set("Tự nhận từ đồng hồ")
         message = reason or "Đã dừng."
         if had_pending and reason is None:
             message += (
@@ -1165,9 +1165,9 @@ class ChessNguLonApp:
             pending = self._pending_click
             if placement == pending["expected"]:
                 self.board = pending["after"]
-                self.first_turn_var.set(
-                    "Trắng" if self.board.turn == chess.WHITE else "Đen"
-                )
+                self._current_turn_hint = self.board.turn
+                self._clock_active_side = "w" if self.board.turn == chess.WHITE else "b"
+                self._clock_tracker.reset()
                 self._pending_click = None
                 self._analyzed_fen = None
                 self.status_var.set("Đã xác nhận nước click trên bàn cờ.")
@@ -1206,9 +1206,10 @@ class ChessNguLonApp:
         mover = "Trắng" if self.board.turn == chess.WHITE else "Đen"
         san = self.board.san(move)
         self.board.push(move)
-        self.first_turn_var.set(
-            "Trắng" if self.board.turn == chess.WHITE else "Đen"
-        )
+        self._current_turn_hint = self.board.turn
+        self._clock_active_side = "w" if self.board.turn == chess.WHITE else "b"
+        self._clock_tracker.reset()
+        self._clock_change_counts = {"w": 0, "b": 0}
         self._auto_tab_latched = False
         self._pending_click = None
         self._analyzed_fen = None
