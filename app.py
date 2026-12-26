@@ -145,17 +145,6 @@ def promotion_label(key: str) -> str:
     return f"Ô cuối {key[0]} → {PROMOTION_TYPES[key[2]]}"
 
 
-def match_observed_move(board: chess.Board, placement: str) -> chess.Move | None:
-    """Return a move only when exactly one legal move produces the observed board."""
-    matches: list[chess.Move] = []
-    for move in list(board.legal_moves):
-        candidate = board.copy(stack=True)
-        candidate.push(move)
-        if candidate.board_fen() == placement:
-            matches.append(move)
-    return matches[0] if len(matches) == 1 else None
-
-
 class ChessNguLonApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
