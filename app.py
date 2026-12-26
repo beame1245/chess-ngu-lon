@@ -805,9 +805,10 @@ class ChessNguLonApp:
         current_session = self.session_id
         session_stop = threading.Event()
         self.stop_event = session_stop
-        self._clock_observation_event.clear()
-        if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
-            self._clock_observation_event.set()
+        if not preserve_player_color:
+            self._clock_observation_event.clear()
+            if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+                self._clock_observation_event.set()
         self.running = True
         self.board = None
         self._stable_placement = None
@@ -905,6 +906,7 @@ class ChessNguLonApp:
         self._pending_click = None
         self.start_button.configure(text="BẮT ĐẦU")
         if clear_session_color:
+            self._clock_observation_event.clear()
             # A manual Tab/Stop ends this session. The next manual start will
             # inspect the bottom side again exactly once.
             self._session_orientation = None
@@ -999,6 +1001,7 @@ class ChessNguLonApp:
 
         if (
             self.first_turn_var.get() == "Tự nhận từ đồng hồ"
+            and self._clock_observation_event.is_set()
             and set((detection.clock_samples or {}).keys()) != {"w", "b"}
         ):
             self._stop(
@@ -1024,17 +1027,19 @@ class ChessNguLonApp:
         # The side whose timer is actively changing is the side to move.
         # Ignore the older square-highlight heuristic; it has produced wrong
         # turns on the user's actual board UI.
-        if (
-            self.first_turn_var.get() == "Tự nhận từ đồng hồ"
-            and self._clock_observation_event.is_set()
-        ):
-            active_side, counts = self._clock_tracker.update(detection.clock_samples or {})
-            self._clock_change_counts = counts
-            if active_side in ("w", "b"):
-                self._clock_active_side = active_side
-                self._current_turn_hint = (
-                    chess.WHITE if active_side == "w" else chess.BLACK
+        if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+            if self._clock_observation_event.is_set():
+                active_side, counts = self._clock_tracker.update(
+                    detection.clock_samples or {}
                 )
+                self._clock_change_counts = counts
+                if active_side in ("w", "b"):
+                    self._clock_active_side = active_side
+                    self._current_turn_hint = (
+                        chess.WHITE if active_side == "w" else chess.BLACK
+                    )
+            # Once the initial board exists, keep its turn and derive all later
+            # turns from legal piece moves. Never re-read the clocks per move.
         else:
             selected_turn = self.first_turn_var.get()
             self._current_turn_hint = (
