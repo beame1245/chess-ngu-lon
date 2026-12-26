@@ -14,6 +14,7 @@ from typing import Any
 
 import chess
 
+from core.clock_detection import ClockActivityTracker
 from core.engine import analyze_best_move
 from core.hotkeys import GlobalInput
 from core.mouse_clicker import click_move, promotion_coordinate_key
@@ -75,6 +76,33 @@ def load_promotion_profiles() -> dict[str, dict[str, list[int]]]:
     }
 
 
+
+
+def load_clock_profiles() -> dict[str, dict[str, list[int]]]:
+    try:
+        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        raw = {}
+    saved = raw.get("clock_regions_by_orientation", {})
+    profiles: dict[str, dict[str, list[int]]] = {}
+    for orientation in ORIENTATIONS:
+        side_data = saved.get(orientation, {}) if isinstance(saved, dict) else {}
+        profile: dict[str, list[int]] = {}
+        if isinstance(side_data, dict):
+            for side in ("w", "b"):
+                rect = side_data.get(side)
+                if (
+                    isinstance(rect, list)
+                    and len(rect) == 4
+                    and all(isinstance(value, (int, float)) for value in rect)
+                ):
+                    x1, y1, x2, y2 = map(int, rect)
+                    if x2 - x1 >= 12 and y2 - y1 >= 8:
+                        profile[side] = [x1, y1, x2, y2]
+        profiles[orientation] = profile
+    return profiles
+
+
 def load_auto_tab_delay() -> float:
     try:
         raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
@@ -88,10 +116,12 @@ def save_settings(
     square_profiles: dict[str, dict[str, list[int]]],
     promotion_profiles: dict[str, dict[str, list[int]]],
     auto_tab_delay: float,
+    clock_profiles: dict[str, dict[str, list[int]]],
 ) -> None:
     payload = {
         "square_centers_by_orientation": square_profiles,
         "promotion_centers_by_orientation": promotion_profiles,
+        "clock_regions_by_orientation": clock_profiles,
         "auto_tab_delay_seconds": max(0.0, min(600.0, float(auto_tab_delay))),
     }
     temporary = SETTINGS_FILE.with_suffix(".tmp")
