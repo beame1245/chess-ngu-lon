@@ -16,7 +16,7 @@
 - **Tự nhấn Tab sau lỗi (giây):** đặt K giây. Khi lỗi “Vị trí mới không khớp đúng một nước hợp lệ” xuất hiện, app chờ K giây rồi phát đúng một lần sự kiện Tab. Không lặp theo chu kỳ khi lỗi vẫn còn trên màn hình. Chỉ lên lịch lại sau khi app đã đồng bộ được một vị trí hợp lệ rồi gặp lỗi mới.
 - Ứng dụng tự đọc `orientation` của ảnh đầu tiên trong mỗi phiên: Trắng ở cạnh dưới thì bên bạn là Trắng; Đen ở cạnh dưới thì bên bạn là Đen. Màu này được khóa trong phiên, không đổi theo từng khung hình.
 - Khi bạn nhấn Tab để dừng thủ công, màu quân được xóa khỏi phiên; nhấn Tab để bắt đầu lại sẽ nhận diện cạnh dưới một lần nữa. Riêng Tab tự động sau lỗi đồng bộ giữ nguyên màu quân đã nhận diện.
-- Ô **Lượt đang đi** mặc định là **Tự nhận từ nước cuối**: ứng dụng đọc hai ô được tô sáng (ô nguồn và ô đích) trên bàn cờ; màu quân ở ô đích cho biết bên vừa đi, từ đó suy ra bên tiếp theo. Nếu trang cờ không hiển thị dấu hai ô nước cuối, ứng dụng sẽ báo không suy ra được và không tự đoán; khi đó chọn Trắng/Đen trong ô này làm phương án dự phòng. Sau mỗi nước được nhận diện, ứng dụng tự cập nhật lượt.
+- Ô **Lượt đang đi** mặc định là **Tự nhận từ nước cuối**: ứng dụng đọc hai ô được tô sáng (ô nguồn và ô đích) trên bàn cờ; mẫu màu được lấy ở bốn góc ô để tránh hình quân cờ ở giữa, màu quân tại ô đích cho biết bên vừa đi, từ đó suy ra bên tiếp theo. Nếu trang cờ không hiển thị dấu hai ô nước cuối, ứng dụng sẽ báo không suy ra được và không tự đoán; khi đó chọn Trắng/Đen trong ô này làm phương án dự phòng. Sau mỗi nước được nhận diện, ứng dụng tự cập nhật lượt.
 
 ## Cài đặt trên Windows 10/11
 
@@ -69,9 +69,9 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 - Hãy thử hiệu chỉnh và thao tác click trên bàn cờ thử nghiệm/offline trước. Chỉ sử dụng hỗ trợ tự động trong môi trường cho phép.
 - Ứng dụng dành cho Windows vì dùng global keyboard/mouse listeners.
 
-## Kiểm thử vùng chụp
+## Kiểm thử
 
-Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q` để kiểm tra suy ra vùng bàn cờ từ 64 điểm, xử lý tọa độ màn hình phụ và tự làm sạch quyền nhập thành.
+Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, hai hướng bàn, phong cấp, nhận diện lượt từ highlight với hình quân ở giữa ô và trường hợp không có highlight. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
 
 ## Cấu trúc
 
