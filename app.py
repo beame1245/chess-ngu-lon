@@ -813,15 +813,15 @@ class ChessNguLonApp:
         self._analyzed_fen = None
         self._pending_click = None
         self.move_var.set("Đang tìm bàn cờ…")
-        self.position_var.set("Đang chờ nhận diện hướng bàn và xác nhận vị trí.")
+        self.position_var.set("Đang nhận diện bàn cờ và chờ đồng hồ hoạt động.")
         if self._session_player_color is None:
             self.status_var.set(
-                "Đang nhận diện màu quân ở cạnh dưới một lần; sẽ dùng bộ tọa độ tương ứng."
+                "Đang nhận diện màu quân ở cạnh dưới; sau đó đọc đồng hồ nào đang đếm ngược."
             )
         else:
             player_name = "Trắng" if self._session_player_color == chess.WHITE else "Đen"
             self.status_var.set(
-                f"Khôi phục phiên: giữ nguyên màu quân {player_name}; đang đồng bộ lại bàn cờ."
+                f"Khôi phục phiên: giữ quân {player_name}; đang đọc đồng hồ để đồng bộ lượt."
             )
         self.start_button.configure(text="ĐANG CHẠY — TAB ĐỂ DỪNG")
 
@@ -1144,6 +1144,9 @@ class ChessNguLonApp:
             return
 
         self.board = board
+        # A manually selected first-turn fallback is consumed once. After the
+        # initial state is established, later turns follow legal board changes.
+        self.first_turn_var.set("Tự nhận từ đồng hồ")
         self._current_turn_hint = board.turn
         self._recovery_turn = None
         self._auto_tab_latched = False
