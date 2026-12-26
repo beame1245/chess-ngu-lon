@@ -49,8 +49,8 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 5. Mở mục **Hiệu chỉnh vùng đồng hồ**. Với hướng bàn hiện tại, chọn **Đồng hồ Trắng**, nhấn hiệu chỉnh rồi click góc trên-trái và góc dưới-phải bao quanh phần số giờ; lặp lại với **Đồng hồ Đen**. Nếu bạn dùng cả hai hướng bàn, hiệu chỉnh đủ hai đồng hồ cho cả Trắng ở dưới và Đen ở dưới. Có thể nhấn F8 để ẩn cửa sổ ứng dụng trong lúc click vùng đồng hồ.
 6. Để **Lượt đang đi** ở **Tự nhận từ đồng hồ**. Đồng hồ nào thay đổi theo thời gian là bên đang tới lượt. Ứng dụng tự nhận màu quân ở cạnh dưới, không cần chọn màu thủ công. Nếu nền tảng không hiển thị đồng hồ, có thể chọn Trắng/Đen làm lượt ban đầu dự phòng.
 7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng nhận diện hướng bàn, lấy mẫu hai đồng hồ trong vài nhịp, rồi đồng bộ lượt và bắt đầu theo dõi.
-7. Trong mục tọa độ phong cấp, chọn riêng **Trắng ở dưới** hoặc **Đen ở dưới**. Với mỗi hướng, hiệu chỉnh 32 mục **Ô cuối a–h × Hậu/Xe/Tượng/Mã**. Ví dụ tốt từ b7 ăn sang c8 rồi phong Mã thì dùng **Ô cuối c → Mã**, không phải cột xuất phát b. Mở menu phong cấp thử, chọn mục, nhấn **HIỆU CHỈNH MỤC NÀY** và click vị trí quân đúng. Mỗi điểm lưu ngay.
-8. Màu quân được nhận diện lại khi bạn tự nhấn Tab để dừng rồi nhấn Tab bắt đầu phiên mới. Nếu ứng dụng tự Tab để khôi phục lỗi đồng bộ, màu quân và trạng thái lượt đang theo dõi được giữ lại.
+8. Trong mục tọa độ phong cấp, chọn riêng **Trắng ở dưới** hoặc **Đen ở dưới**. Với mỗi hướng, hiệu chỉnh 32 mục **Ô cuối a–h × Hậu/Xe/Tượng/Mã**. Ví dụ tốt từ b7 ăn sang c8 rồi phong Mã thì dùng **Ô cuối c → Mã**, không phải cột xuất phát b. Mở menu phong cấp thử, chọn mục, nhấn **HIỆU CHỈNH MỤC NÀY** và click vị trí quân đúng. Mỗi điểm lưu ngay.
+9. Màu quân được nhận diện lại khi bạn tự nhấn Tab để dừng rồi nhấn Tab bắt đầu phiên mới. Nếu ứng dụng tự Tab để khôi phục lỗi đồng bộ, màu quân và trạng thái lượt đang theo dõi được giữ lại.
 
 ## Thời gian suy nghĩ thích ứng
 
@@ -89,7 +89,6 @@ core/
   mouse_clicker.py
   orientation.py
   recognition.py
-  turn_detection.py
   timing.py
 tests/
   test_board_region.py
