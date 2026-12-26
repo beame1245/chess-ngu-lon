@@ -167,7 +167,14 @@ class ChessNguLonApp:
         self.monitors: list[dict[str, int]] = []
         self.square_profiles = load_square_profiles()
         self.promotion_profiles = load_promotion_profiles()
+        self.clock_profiles = load_clock_profiles()
         self._calibration_orientation: str | None = None
+        self._clock_calibration_orientation: str | None = None
+        self._clock_calibration_side: str | None = None
+        self._clock_calibration_points: list[tuple[int, int]] = []
+        self._clock_tracker = ClockActivityTracker()
+        self._clock_change_counts = {"w": 0, "b": 0}
+        self._clock_active_side: str | None = None
         self._centers_before_calibration: dict[str, list[int]] = {}
         self._promotion_calibration_key: str | None = None
         self._promotion_calibration_orientation: str | None = None
@@ -180,7 +187,9 @@ class ChessNguLonApp:
         self._recovery_turn: chess.Color | None = None
 
         self.monitor_var = tk.StringVar()
-        self.first_turn_var = tk.StringVar(value="Tự nhận từ nước cuối")
+        self.first_turn_var = tk.StringVar(value="Tự nhận từ đồng hồ")
+        self.clock_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
+        self.clock_side_var = tk.StringVar(value="Đồng hồ Trắng")
         self._current_turn_hint: chess.Color | None = None
         self.calibration_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
         self.promotion_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
@@ -191,6 +200,7 @@ class ChessNguLonApp:
         self.promotion_choice_var = tk.StringVar(value=PROMOTION_LABELS[PROMOTION_KEYS[0]])
         self.status_var = tk.StringVar(value="Sẵn sàng. Hiệu chỉnh 64 ô trước khi bắt đầu.")
         self.calibration_var = tk.StringVar()
+        self.clock_calibration_var = tk.StringVar()
         self.promotion_calibration_var = tk.StringVar()
         self.position_var = tk.StringVar(value="Chưa nhận diện bàn cờ.")
         self.move_var = tk.StringVar(value="Chưa có nước đi.")
