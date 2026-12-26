@@ -471,7 +471,12 @@ class ChessNguLonApp:
             delay = float(self.auto_tab_delay_var.get())
         except (ValueError, AttributeError):
             delay = DEFAULT_AUTO_TAB_DELAY
-        save_settings(self.square_profiles, self.promotion_profiles, delay)
+        save_settings(
+            self.square_profiles,
+            self.promotion_profiles,
+            delay,
+            self.clock_profiles,
+        )
 
     def _refresh_calibration_status(self) -> None:
         white_count = sum(s in self.square_profiles["white"] for s in SQUARE_ORDER)
@@ -484,8 +489,19 @@ class ChessNguLonApp:
         self.promotion_calibration_var.set(
             f"Trắng: {white_promos}/32 · Đen: {black_promos}/32"
         )
+        clock_parts = []
+        for orientation in ORIENTATIONS:
+            white_ready = "✓" if "w" in self.clock_profiles[orientation] else "—"
+            black_ready = "✓" if "b" in self.clock_profiles[orientation] else "—"
+            clock_parts.append(
+                f"{orientation_label(orientation)}: đồng hồ Trắng {white_ready}, Đen {black_ready}"
+            )
+        self.clock_calibration_var.set(" · ".join(clock_parts))
 
     def _toggle_calibration(self) -> None:
+        if self._clock_calibration_side is not None:
+            self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh đồng hồ trước.")
+            return
         if self._promotion_calibration_key is not None:
             self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh phong cấp trước.")
             return
@@ -538,6 +554,45 @@ class ChessNguLonApp:
         if time.monotonic() < self._calibration_armed_after:
             return
 
+        if self._clock_calibration_side is not None:
+            if len(self._clock_calibration_points) == 0:
+                self._clock_calibration_points.append(point)
+                self._calibration_armed_after = time.monotonic() + 0.1
+                self.status_var.set(
+                    "Đã nhận góc trên-trái. Bây giờ click góc dưới-phải của vùng đồng hồ."
+                )
+                return
+            x1, y1 = self._clock_calibration_points[0]
+            x2, y2 = point
+            if x2 <= x1 or y2 <= y1:
+                self.status_var.set(
+                    "Góc dưới-phải phải nằm bên phải và phía dưới góc trên-trái. "
+                    "Click lại góc dưới-phải."
+                )
+                return
+            orientation = self._clock_calibration_orientation
+            side = self._clock_calibration_side
+            if orientation is None:
+                return
+            self.clock_profiles[orientation][side] = [x1, y1, x2, y2]
+            try:
+                self._save_all_settings()
+            except OSError as exc:
+                self.status_var.set(f"Không lưu được vùng đồng hồ: {exc}")
+                return
+            self._clock_calibration_orientation = None
+            self._clock_calibration_side = None
+            self._clock_calibration_points = []
+            self.clock_calibration_button.configure(text="HIỆU CHỈNH VÙNG ĐỒNG HỒ")
+            self._clock_tracker.reset()
+            self._clock_active_side = None
+            self._refresh_calibration_status()
+            self.status_var.set(
+                f"Đã lưu vùng đồng hồ {'Trắng' if side == 'w' else 'Đen'} "
+                f"cho {orientation_label(orientation)}."
+            )
+            return
+
         if self._promotion_calibration_key is not None:
             orientation = self._promotion_calibration_orientation
             key = self._promotion_calibration_key
@@ -583,7 +638,42 @@ class ChessNguLonApp:
         else:
             self._show_calibration_prompt()
 
+    def _toggle_clock_calibration(self) -> None:
+        if self.calibrating or self._promotion_calibration_key is not None:
+            self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh khác trước.")
+            return
+        if self._clock_calibration_side is not None:
+            self._clock_calibration_orientation = None
+            self._clock_calibration_side = None
+            self._clock_calibration_points = []
+            self.clock_calibration_button.configure(text="HIỆU CHỈNH VÙNG ĐỒNG HỒ")
+            self.status_var.set("Đã hủy hiệu chỉnh vùng đồng hồ.")
+            return
+        if self.running:
+            self._stop(clear_session_color=True)
+        if not self.monitors:
+            self._refresh_monitors()
+        if not self.monitors:
+            return
+
+        orientation = orientation_from_label(self.clock_orientation_var.get())
+        selected = self.clock_side_var.get()
+        side = "w" if "Trắng" in selected else "b"
+        self._clock_calibration_orientation = orientation
+        self._clock_calibration_side = side
+        self._clock_calibration_points = []
+        self._calibration_armed_after = time.monotonic() + 0.7
+        self.clock_calibration_button.configure(text="HỦY HIỆU CHỈNH")
+        self.status_var.set(
+            f"{orientation_label(orientation)} — đồng hồ "
+            f"{'Trắng' if side == 'w' else 'Đen'}: click góc trên-trái "
+            "của vùng hiển thị thời gian."
+        )
+
     def _toggle_promotion_calibration(self) -> None:
+        if self._clock_calibration_side is not None:
+            self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh đồng hồ trước.")
+            return
         if self.calibrating:
             self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh 64 ô trước.")
             return
@@ -623,7 +713,11 @@ class ChessNguLonApp:
         self._stop(clear_session_color=True)
 
     def _start(self, preserve_player_color: bool = False) -> None:
-        if self.calibrating or self._promotion_calibration_key is not None:
+        if (
+            self.calibrating
+            or self._promotion_calibration_key is not None
+            or self._clock_calibration_side is not None
+        ):
             self.status_var.set("Hãy hoàn tất hoặc hủy hiệu chỉnh trước.")
             return
 
