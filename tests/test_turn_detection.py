@@ -92,3 +92,25 @@ def test_without_last_move_highlights_does_not_guess():
 
     assert turn is None
     assert squares is None
+
+
+
+def test_last_move_highlight_is_also_read_when_black_is_at_bottom():
+    board = chess.Board()
+    board.push_uci("e2e4")
+    board.push_uci("e7e5")
+    image, centers = build_board_image(
+        board,
+        ("e7", "e5"),
+        flipped=True,
+    )
+
+    turn, squares = infer_side_to_move_from_last_move_highlight(
+        image,
+        {"left": 0, "top": 0},
+        centers,
+        board.board_fen(),
+    )
+
+    assert turn == chess.WHITE
+    assert set(squares or ()) == {"e7", "e5"}
