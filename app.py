@@ -1071,11 +1071,6 @@ class ChessNguLonApp:
             self.board.turn = self._current_turn_hint
             self._analyzed_fen = None
             turn_name = "Trắng" if self.board.turn == chess.WHITE else "Đen"
-            self.first_turn_var.set(
-                "Tự nhận từ đồng hồ"
-                if self._clock_active_side is not None
-                else turn_name
-            )
             self.status_var.set(
                 f"Đồng hồ xác nhận lượt {turn_name}; đã đồng bộ lại trạng thái bàn cờ."
             )
