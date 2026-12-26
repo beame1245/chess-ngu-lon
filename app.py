@@ -1145,9 +1145,10 @@ class ChessNguLonApp:
             )
             turn_source = "lựa chọn dự phòng"
         else:
+            self.move_var.set("Đã nhận bàn cờ; đang xác định lượt đi ban đầu…")
             self.status_var.set(
-                "Đang chờ xác định đồng hồ nào chạy. "
-                "Để ứng dụng quan sát vài nhịp đồng hồ; không tự đoán bên đi."
+                "Đã nhận diện màu quân và vị trí bàn cờ. "
+                "Đang chờ đồng hồ đang chạy để chốt lượt đi ban đầu."
             )
             return
 
@@ -1189,6 +1190,7 @@ class ChessNguLonApp:
             return
 
         self.board = board
+        self.move_var.set("Đã đồng bộ bàn cờ; đang chuẩn bị phân tích…")
         # The clock is a startup-only signal. After the initial side to move
         # is known, stop sampling it and advance turns from legal board moves.
         self._clock_observation_event.clear()
