@@ -34,6 +34,21 @@ def build_board_image(board, highlighted, flipped=False, square_size=80):
                 colour = dest_hi if is_light else (170, 190, 55)
             draw.rectangle((x1, y1, x2 - 1, y2 - 1), fill=colour)
 
+            piece = board.piece_at(chess.parse_square(square))
+            if piece is not None:
+                piece_colour = (242, 242, 235) if piece.color == chess.WHITE else (48, 48, 48)
+                draw.ellipse(
+                    (
+                        x1 + square_size * 0.27,
+                        y1 + square_size * 0.27,
+                        x1 + square_size * 0.73,
+                        y1 + square_size * 0.73,
+                    ),
+                    fill=piece_colour,
+                    outline=(25, 25, 25),
+                    width=2,
+                )
+
             centers[square] = [
                 x1 + square_size // 2,
                 y1 + square_size // 2,
