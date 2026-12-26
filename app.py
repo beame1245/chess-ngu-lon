@@ -267,7 +267,7 @@ class ChessNguLonApp:
         ttk.Combobox(
             monitor_box,
             textvariable=self.first_turn_var,
-            values=("Tự nhận từ nước cuối", "Trắng", "Đen"),
+            values=("Tự nhận từ đồng hồ", "Trắng", "Đen"),
             state="readonly",
             width=20,
         ).grid(row=1, column=1, padx=6, sticky="w", pady=(9, 0))
@@ -330,7 +330,43 @@ class ChessNguLonApp:
             wraplength=850,
         ).pack(anchor="w", pady=(7, 0))
 
-        promotion_box = ttk.LabelFrame(outer, text="3. Tọa độ phong cấp theo ô đích (riêng từng hướng)", padding=10)
+        clock_box = ttk.LabelFrame(outer, text="3. Hiệu chỉnh vùng đồng hồ để tự nhận lượt", padding=10)
+        clock_box.pack(fill="x", pady=(0, 10))
+        clock_row = ttk.Frame(clock_box)
+        clock_row.pack(fill="x")
+        ttk.Combobox(
+            clock_row,
+            textvariable=self.clock_orientation_var,
+            values=list(ORIENTATION_LABELS.values()),
+            state="readonly",
+            width=16,
+        ).pack(side="left")
+        ttk.Combobox(
+            clock_row,
+            textvariable=self.clock_side_var,
+            values=("Đồng hồ Trắng", "Đồng hồ Đen"),
+            state="readonly",
+            width=16,
+        ).pack(side="left", padx=6)
+        self.clock_calibration_button = ttk.Button(
+            clock_row,
+            text="HIỆU CHỈNH VÙNG ĐỒNG HỒ",
+            command=self._toggle_clock_calibration,
+        )
+        self.clock_calibration_button.pack(side="left", padx=6)
+        ttk.Label(
+            clock_box,
+            textvariable=self.clock_calibration_var,
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w", pady=(6, 0))
+        ttk.Label(
+            clock_box,
+            text="Chọn hướng bàn và màu đồng hồ. Nhấn hiệu chỉnh rồi click góc trên-trái và góc dưới-phải bao quanh phần hiển thị thời gian. Làm riêng cho đồng hồ Trắng và Đen; cần hiệu chỉnh cho mỗi hướng bàn bạn dùng.",
+            foreground="#555555",
+            wraplength=850,
+        ).pack(anchor="w", pady=(5, 0))
+
+        promotion_box = ttk.LabelFrame(outer, text="4. Tọa độ phong cấp theo ô đích (riêng từng hướng)", padding=10)
         promotion_box.pack(fill="x", pady=(0, 10))
         promotion_row = ttk.Frame(promotion_box)
         promotion_row.pack(fill="x")
@@ -379,7 +415,7 @@ class ChessNguLonApp:
             font=("Segoe UI", 10, "bold"),
         ).pack(side="left", padx=12)
 
-        status_box = ttk.LabelFrame(outer, text="4. Trạng thái", padding=12)
+        status_box = ttk.LabelFrame(outer, text="5. Trạng thái", padding=12)
         status_box.pack(fill="both", expand=True)
         ttk.Label(
             status_box,
