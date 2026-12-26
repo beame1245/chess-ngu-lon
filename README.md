@@ -16,9 +16,9 @@
 - Nhấn **F8** ở bất kỳ đâu để ẩn/hiện cửa sổ điều khiển. Ẩn cửa sổ không làm dừng ứng dụng.
 - **HIỆU CHỈNH 64 Ô** có hai hồ sơ: **Trắng ở dưới** và **Đen ở dưới**. Mỗi hồ sơ yêu cầu a1, a2, …, a8, b1, …, h8 theo ký hiệu ô ở hướng bàn đó. Cả hai bộ được lưu riêng. 64 điểm click dùng để khoanh vùng chụp bàn cờ.
 - **Tự nhấn Tab sau lỗi (giây):** đặt K giây. Khi lỗi “Vị trí mới không khớp đúng một nước hợp lệ” xuất hiện, app chờ K giây rồi phát đúng một lần sự kiện Tab. Không lặp theo chu kỳ khi lỗi vẫn còn trên màn hình. Chỉ lên lịch lại sau khi app đã đồng bộ được một vị trí hợp lệ rồi gặp lỗi mới.
-- Ứng dụng tự đọc `orientation` của ảnh đầu tiên trong mỗi phiên: Trắng ở cạnh dưới thì bên bạn là Trắng; Đen ở cạnh dưới thì bên bạn là Đen. Màu này được khóa trong phiên, không đổi theo từng khung hình.
+- Ứng dụng xác định bên bạn bằng cách đối chiếu màu quân nhận diện với 64 tọa độ đã hiệu chỉnh; cách này kiểm tra trực tiếp quân Trắng/Đen đang nằm ở đâu, không chỉ tin vào nhãn orientation của mô hình. Màu này được khóa trong phiên.
 - Khi bạn nhấn Tab để dừng thủ công, màu quân được xóa khỏi phiên; nhấn Tab để bắt đầu lại sẽ nhận diện cạnh dưới một lần nữa. Riêng Tab tự động sau lỗi đồng bộ giữ nguyên màu quân đã nhận diện.
-- Ô **Lượt đang đi** mặc định là **Tự nhận từ đồng hồ**. Ứng dụng so sánh vùng đồng hồ Trắng và Đen qua nhiều ảnh màn hình; đồng hồ nào đang đếm ngược là bên tới lượt. Không suy lượt từ màu quân hoặc ô highlight. Sau khi đồng bộ ban đầu, ứng dụng theo dõi các nước hợp lệ để cập nhật lượt tiếp theo. Có thể chọn Trắng/Đen làm phương án dự phòng ban đầu nếu trang cờ không có đồng hồ hiển thị.
+- Ô **Lượt đang đi** mặc định là **Tự nhận từ đồng hồ**. Ở đầu phiên, ứng dụng lấy mẫu hai đồng hồ qua vài ảnh liên tiếp để biết bên nào đang đếm ngược. Ngay khi đã xác định lượt đầu và tạo được trạng thái bàn, ứng dụng tắt hẳn việc lấy mẫu đồng hồ. Các lượt sau được cập nhật từ nước đi hợp lệ trên bàn cờ; không quan sát đồng hồ lại mỗi lượt. Có thể chọn Trắng/Đen làm phương án dự phòng ban đầu nếu trang cờ không có đồng hồ hiển thị.
 
 ## Cài đặt trên Windows 10/11
 
@@ -48,7 +48,7 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 4. Hiệu chỉnh bộ **Trắng ở dưới** từ a1 đến h8. Nếu bàn cờ tự xoay khi đổi bên, đổi lựa chọn sang **Đen ở dưới** và hiệu chỉnh riêng bộ thứ hai từ a1 đến h8 theo nhãn ở hướng đó. Hồ sơ cũ `square_centers` được tự giữ lại làm bộ Trắng.
 5. Mở mục **Hiệu chỉnh vùng đồng hồ**. Với hướng bàn hiện tại, chọn **Đồng hồ Trắng**, nhấn hiệu chỉnh rồi click góc trên-trái và góc dưới-phải bao quanh phần số giờ; lặp lại với **Đồng hồ Đen**. Nếu bạn dùng cả hai hướng bàn, hiệu chỉnh đủ hai đồng hồ cho cả Trắng ở dưới và Đen ở dưới. Có thể nhấn F8 để ẩn cửa sổ ứng dụng trong lúc click vùng đồng hồ.
 6. Để **Lượt đang đi** ở **Tự nhận từ đồng hồ**. Đồng hồ nào thay đổi theo thời gian là bên đang tới lượt. Ứng dụng tự nhận màu quân ở cạnh dưới, không cần chọn màu thủ công. Nếu nền tảng không hiển thị đồng hồ, có thể chọn Trắng/Đen làm lượt ban đầu dự phòng.
-7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng nhận diện hướng bàn, lấy mẫu hai đồng hồ trong vài nhịp, rồi đồng bộ lượt và bắt đầu theo dõi.
+7. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng đối chiếu màu quân với tọa độ để nhận diện bạn là Trắng hay Đen, lấy mẫu đồng hồ chỉ ở đầu phiên để xác định lượt đầu, sau đó tắt lấy mẫu đồng hồ và theo dõi lượt từ những nước đi hợp lệ.
 8. Trong mục tọa độ phong cấp, chọn riêng **Trắng ở dưới** hoặc **Đen ở dưới**. Với mỗi hướng, hiệu chỉnh 32 mục **Ô cuối a–h × Hậu/Xe/Tượng/Mã**. Ví dụ tốt từ b7 ăn sang c8 rồi phong Mã thì dùng **Ô cuối c → Mã**, không phải cột xuất phát b. Mở menu phong cấp thử, chọn mục, nhấn **HIỆU CHỈNH MỤC NÀY** và click vị trí quân đúng. Mỗi điểm lưu ngay.
 9. Màu quân được nhận diện lại khi bạn tự nhấn Tab để dừng rồi nhấn Tab bắt đầu phiên mới. Nếu ứng dụng tự Tab để khôi phục lỗi đồng bộ, màu quân và trạng thái lượt đang theo dõi được giữ lại.
 
@@ -74,7 +74,7 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 
 ## Kiểm thử
 
-Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, hai hướng bàn, phong cấp, lấy vùng đồng hồ và nhận diện đồng hồ nào đang đếm ngược. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
+Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, đối chiếu hướng bàn bằng màu quân ở tọa độ đã lưu, hai hướng bàn, phong cấp, lấy vùng đồng hồ và nhận diện lượt đầu từ một lần thay đổi đồng hồ. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
 
 ## Cấu trúc
 
