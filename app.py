@@ -1010,6 +1010,9 @@ class ChessNguLonApp:
             )
             return
 
+        if self._session_orientation is None:
+            # Commit the orientation and colour only after the selected clock
+            # profile has been validated and both clock crops were captured.
             self._session_orientation = detected_orientation
             self._session_player_color = player_color_from_orientation(detected_orientation)
             self._session_square_centers = dict(
@@ -1018,10 +1021,12 @@ class ChessNguLonApp:
             self._session_promotion_centers = dict(
                 self.promotion_profiles[detected_orientation]
             )
-            player_name = "Trắng" if self._session_player_color == chess.WHITE else "Đen"
+            player_name = (
+                "Trắng" if self._session_player_color == chess.WHITE else "Đen"
+            )
             self.status_var.set(
-                f"Đã nhận diện một lần: quân {player_name} ở cạnh dưới. "
-                "Đang theo dõi đồng hồ để xác định lượt."
+                f"Đã xác nhận bạn là {player_name} từ màu quân tại 64 tọa độ. "
+                "Đang xác định lượt đầu từ đồng hồ."
             )
 
         # The side whose timer is actively changing is the side to move.
@@ -1048,7 +1053,11 @@ class ChessNguLonApp:
             self._clock_active_side = None
 
         player_name = (
-            "Trắng" if self._session_player_color == chess.WHITE else "Đen"
+            "Trắng"
+            if self._session_player_color == chess.WHITE
+            else "Đen"
+            if self._session_player_color == chess.BLACK
+            else "chưa xác định"
         )
         position_text = (
             f"Vùng bàn: {detection.crop_box} · "
