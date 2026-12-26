@@ -10,6 +10,7 @@ import mss
 from PIL import Image
 
 from core.board_region import infer_board_crop_box
+from core.turn_detection import infer_side_to_move_from_last_move_highlight
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class Detection:
     orientation: str
     confidence: float | None
     crop_box: tuple[int, int, int, int]
+    side_to_move: str | None = None
+    last_move_squares: tuple[str, str] | None = None
 
 
 def monitor_list() -> list[dict[str, int]]:
@@ -66,9 +69,9 @@ def _read_position(image: Image.Image) -> tuple[str, str, float | None]:
 
 def capture_and_recognize(
     monitor_index: int,
-    square_centers: Mapping[str, Sequence[int]],
+    square_profiles: Mapping[str, Mapping[str, Sequence[int]]],
 ) -> Detection:
-    """Capture only the board rectangle inferred from all 64 saved screen points."""
+    """Capture the calibrated board crop, recognize pieces, and inspect last-move highlights."""
     with mss.mss() as capture:
         monitors = capture.monitors[1:]
         if not monitors:
@@ -80,18 +83,37 @@ def capture_and_recognize(
         shot = capture.grab(monitor)
         image = Image.frombytes("RGB", shot.size, shot.rgb)
 
+    crop_centers = square_profiles.get("white") or square_profiles.get("black")
+    if not crop_centers:
+        raise ValueError("Chưa có bộ tọa độ bàn cờ để xác định vùng chụp.")
+
     crop_box = infer_board_crop_box(
         image.size,
         monitor,
-        square_centers,
+        crop_centers,
         padding_fraction=0.14,
     )
     board_image = image.crop(crop_box)
     placement, orientation, confidence = _read_position(board_image)
+
+    side_to_move: str | None = None
+    last_move_squares: tuple[str, str] | None = None
+    active_centers = square_profiles.get(orientation)
+    if active_centers:
+        inferred_turn, last_move_squares = infer_side_to_move_from_last_move_highlight(
+            image,
+            monitor,
+            active_centers,
+            placement,
+        )
+        if inferred_turn is not None:
+            side_to_move = "w" if inferred_turn == chess.WHITE else "b"
 
     return Detection(
         placement=placement,
         orientation=orientation,
         confidence=confidence,
         crop_box=crop_box,
+        side_to_move=side_to_move,
+        last_move_squares=last_move_squares,
     )
