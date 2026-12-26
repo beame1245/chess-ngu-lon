@@ -11,7 +11,6 @@ from PIL import Image
 
 from core.board_region import infer_board_crop_box
 from core.clock_detection import sample_clock_regions
-from core.turn_detection import infer_side_to_move_from_last_move_highlight
 
 
 @dataclass(frozen=True)
@@ -99,23 +98,15 @@ def capture_and_recognize(
     board_image = image.crop(crop_box)
     placement, orientation, confidence = _read_position(board_image)
 
-    side_to_move: str | None = None
-    last_move_squares: tuple[str, str] | None = None
+    # Turn is not inferred from piece colours or board-square highlights.
+    # It is determined by the active side clock sampled in this same screenshot.
     clock_samples: dict[str, bytes] = {}
     if clock_profiles is not None:
         clock_regions = clock_profiles.get(orientation, {})
         clock_samples = sample_clock_regions(image, monitor, clock_regions)
 
-    active_centers = square_profiles.get(orientation)
-    if active_centers:
-        inferred_turn, last_move_squares = infer_side_to_move_from_last_move_highlight(
-            image,
-            monitor,
-            active_centers,
-            placement,
-        )
-        if inferred_turn is not None:
-            side_to_move = "w" if inferred_turn == chess.WHITE else "b"
+    side_to_move: str | None = None
+    last_move_squares: tuple[str, str] | None = None
 
     return Detection(
         placement=placement,
