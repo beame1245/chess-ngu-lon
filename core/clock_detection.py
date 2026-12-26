@@ -71,9 +71,9 @@ class ClockActivityTracker:
     def __init__(
         self,
         *,
-        changed_pixel_threshold: float = 0.018,
+        changed_pixel_threshold: float = 0.006,
         required_active_samples: int = 2,
-        history_size: int = 5,
+        history_size: int = 4,
     ) -> None:
         self.changed_pixel_threshold = changed_pixel_threshold
         self.required_active_samples = required_active_samples
@@ -118,12 +118,12 @@ class ClockActivityTracker:
         black_count = counts["b"]
         if (
             white_count >= self.required_active_samples
-            and white_count >= black_count + 2
+            and white_count >= black_count + 1
         ):
             return "w", counts
         if (
             black_count >= self.required_active_samples
-            and black_count >= white_count + 2
+            and black_count >= white_count + 1
         ):
             return "b", counts
         return None, counts
