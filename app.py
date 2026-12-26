@@ -606,13 +606,15 @@ class ChessNguLonApp:
 
         self._cancel_auto_tab_timer()
         if not preserve_player_color:
-            # A physical Tab stop/start starts a new recognition session.
-            # Re-read the bottom-side colour exactly once in that new session.
+            # A manual Tab stop/start is a new session: forget both the player
+            # side and the previous turn hint, then detect the board afresh.
             self._session_orientation = None
             self._session_player_color = None
             self._session_square_centers = {}
             self._session_promotion_centers = {}
             self._recovery_turn = None
+            self._current_turn_hint = None
+            self.first_turn_var.set("Tự nhận từ nước cuối")
         elif self._session_orientation not in ORIENTATIONS or self._session_player_color is None:
             # If no earlier session colour exists, fall back to normal detection.
             self._session_orientation = None
@@ -708,6 +710,8 @@ class ChessNguLonApp:
                 self._session_square_centers = {}
                 self._session_promotion_centers = {}
                 self._recovery_turn = None
+                self._current_turn_hint = None
+                self.first_turn_var.set("Tự nhận từ nước cuối")
             return
         had_pending = self._pending_click is not None
         self.running = False
@@ -809,6 +813,21 @@ class ChessNguLonApp:
             self._current_turn_hint = (
                 chess.WHITE if detection.side_to_move == "w" else chess.BLACK
             )
+            if detection.last_move_squares:
+                source, destination = detection.last_move_squares
+                side_name = "Trắng" if self._current_turn_hint == chess.WHITE else "Đen"
+                turn_debug = f"Nước cuối {source} → {destination}; lượt hiện tại: {side_name}."
+            else:
+                turn_debug = (
+                    "Đã suy ra lượt hiện tại từ dấu nước cuối: "
+                    + ("Trắng." if self._current_turn_hint == chess.WHITE else "Đen.")
+                )
+        else:
+            turn_debug = "Chưa thấy đủ hai ô tô sáng của nước cuối để suy ra lượt."
+
+        self.position_var.set(
+            self.position_var.get() + " · " + turn_debug
+        )
 
         if detection.placement == self._stable_placement:
             self._stable_hits += 1
