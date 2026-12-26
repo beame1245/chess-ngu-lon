@@ -784,7 +784,10 @@ class ChessNguLonApp:
             self._session_promotion_centers = {}
             self._recovery_turn = None
             self._current_turn_hint = None
-            self.first_turn_var.set("Tự nhận từ nước cuối")
+            self.first_turn_var.set("Tự nhận từ đồng hồ")
+            self._clock_tracker.reset()
+            self._clock_change_counts = {"w": 0, "b": 0}
+            self._clock_active_side = None
         elif self._session_orientation not in ORIENTATIONS or self._session_player_color is None:
             # If no earlier session colour exists, fall back to normal detection.
             self._session_orientation = None
@@ -793,7 +796,10 @@ class ChessNguLonApp:
             self._session_promotion_centers = {}
             self._recovery_turn = None
             self._current_turn_hint = None
-            self.first_turn_var.set("Tự nhận từ nước cuối")
+            self.first_turn_var.set("Tự nhận từ đồng hồ")
+            self._clock_tracker.reset()
+            self._clock_change_counts = {"w": 0, "b": 0}
+            self._clock_active_side = None
 
         self.session_id += 1
         current_session = self.session_id
@@ -819,11 +825,15 @@ class ChessNguLonApp:
             )
         self.start_button.configure(text="ĐANG CHẠY — TAB ĐỂ DỪNG")
 
-        # Pass both orientation profiles. The recognizer uses one to crop the
-        # board and the matching one to inspect last-move highlights.
+        # Pass board and clock rectangles for both orientations. The clock
+        # activity tracker identifies whose timer is actually counting down.
         square_profiles = {
             orientation: dict(points)
             for orientation, points in self.square_profiles.items()
+        }
+        clock_profiles = {
+            orientation: dict(points)
+            for orientation, points in self.clock_profiles.items()
         }
         self.scan_thread = threading.Thread(
             target=self._scan_loop,
@@ -833,6 +843,7 @@ class ChessNguLonApp:
                 current_session,
                 session_stop,
                 square_profiles,
+                clock_profiles,
             ),
             daemon=True,
         )
@@ -914,10 +925,15 @@ class ChessNguLonApp:
         session: int,
         session_stop: threading.Event,
         square_profiles: dict[str, dict[str, list[int]]],
+        clock_profiles: dict[str, dict[str, list[int]]],
     ) -> None:
         while not session_stop.is_set():
             try:
-                detection = capture_and_recognize(monitor_index, square_profiles)
+                detection = capture_and_recognize(
+                    monitor_index,
+                    square_profiles,
+                    clock_profiles,
+                )
                 self.events.put(("detection", (session, detection)))
             except Exception as exc:
                 self.events.put(("scan_error", (session, str(exc))))
