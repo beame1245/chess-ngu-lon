@@ -1053,18 +1053,25 @@ class ChessNguLonApp:
         position_text = (
             f"Vùng bàn: {detection.crop_box} · "
             f"bạn là {player_name} · "
+            f"hướng: {detection.orientation_source} · "
             f"độ tin cậy quân: {detection.confidence:.0%}"
             if detection.confidence is not None
-            else f"Vùng bàn: {detection.crop_box} · bạn là {player_name}"
+            else (
+                f"Vùng bàn: {detection.crop_box} · bạn là {player_name} · "
+                f"hướng: {detection.orientation_source}"
+            )
         )
 
-        if self._clock_active_side in ("w", "b"):
+        if self._clock_active_side in ("w", "b") and self._clock_observation_event.is_set():
             turn_name = "Trắng" if self._clock_active_side == "w" else "Đen"
             position_text += (
-                f" · đồng hồ {turn_name} đang chạy "
+                f" · đồng hồ {turn_name} đang chạy lúc khởi động "
                 f"(mẫu thay đổi: Trắng {self._clock_change_counts.get('w', 0)}, "
                 f"Đen {self._clock_change_counts.get('b', 0)})"
             )
+        elif self._clock_active_side in ("w", "b"):
+            turn_name = "Trắng" if self._clock_active_side == "w" else "Đen"
+            position_text += f" · lượt đầu phiên: {turn_name} (đã đọc đồng hồ một lần)"
         elif (
             self.first_turn_var.get() == "Tự nhận từ đồng hồ"
             and self._clock_observation_event.is_set()
