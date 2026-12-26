@@ -987,6 +987,16 @@ class ChessNguLonApp:
                     )
                     return
 
+        if (
+            self.first_turn_var.get() == "Tự nhận từ đồng hồ"
+            and set((detection.clock_samples or {}).keys()) != {"w", "b"}
+        ):
+            self._stop(
+                "Không chụp được đủ hai vùng đồng hồ đã hiệu chỉnh. "
+                "Hãy kiểm tra vùng đồng hồ có nằm trong màn hình được chọn và hiệu chỉnh lại."
+            )
+            return
+
             self._session_orientation = detected_orientation
             self._session_player_color = player_color_from_orientation(detected_orientation)
             self._session_square_centers = dict(
@@ -1169,7 +1179,7 @@ class ChessNguLonApp:
             if placement == pending["expected"]:
                 self.board = pending["after"]
                 self._current_turn_hint = self.board.turn
-                self._clock_active_side = "w" if self.board.turn == chess.WHITE else "b"
+                self._clock_active_side = None
                 self._clock_tracker.reset()
                 self._pending_click = None
                 self._analyzed_fen = None
@@ -1210,7 +1220,7 @@ class ChessNguLonApp:
         san = self.board.san(move)
         self.board.push(move)
         self._current_turn_hint = self.board.turn
-        self._clock_active_side = "w" if self.board.turn == chess.WHITE else "b"
+        self._clock_active_side = None
         self._clock_tracker.reset()
         self._clock_change_counts = {"w": 0, "b": 0}
         self._auto_tab_latched = False
