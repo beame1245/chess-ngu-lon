@@ -1,4 +1,4 @@
-"""Capture the calibrated screen region around a chessboard and recognize its pieces."""
+"""Capture the calibrated board and the clock regions used to infer the side to move."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def capture_and_recognize(
     square_profiles: Mapping[str, Mapping[str, Sequence[int]]],
     clock_profiles: Mapping[str, Mapping[str, Sequence[int]]] | None = None,
 ) -> Detection:
-    """Capture the calibrated board crop, recognize pieces, and inspect last-move highlights."""
+    """Capture the calibrated board crop and sample both clocks for countdown activity."""
     with mss.mss() as capture:
         monitors = capture.monitors[1:]
         if not monitors:
