@@ -11,6 +11,7 @@ from PIL import Image
 
 from core.board_region import infer_board_crop_box
 from core.clock_detection import sample_clock_regions
+from core.orientation import infer_orientation_from_piece_colours
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,7 @@ class Detection:
     side_to_move: str | None = None
     last_move_squares: tuple[str, str] | None = None
     clock_samples: dict[str, bytes] | None = None
+    orientation_source: str = "model"
 
 
 def monitor_list() -> list[dict[str, int]]:
@@ -96,7 +98,23 @@ def capture_and_recognize(
         padding_fraction=0.14,
     )
     board_image = image.crop(crop_box)
-    placement, orientation, confidence = _read_position(board_image)
+    placement, model_orientation, confidence = _read_position(board_image)
+
+    # The neural orientation estimate can be wrong even when piece recognition
+    # is strong. Cross-check it against the actual piece colours at the user's
+    # 64 manually calibrated square centres before selecting the user's side.
+    pixel_orientation, orientation_diagnostics = infer_orientation_from_piece_colours(
+        image,
+        monitor,
+        square_profiles,
+        placement,
+    )
+    if pixel_orientation is not None:
+        orientation = pixel_orientation
+        orientation_source = "piece-colour cross-check"
+    else:
+        orientation = model_orientation
+        orientation_source = "model fallback"
 
     # Turn is not inferred from piece colours or board-square highlights.
     # It is determined by the active side clock sampled in this same screenshot.
@@ -116,4 +134,5 @@ def capture_and_recognize(
         side_to_move=side_to_move,
         last_move_squares=last_move_squares,
         clock_samples=clock_samples,
+        orientation_source=orientation_source,
     )
