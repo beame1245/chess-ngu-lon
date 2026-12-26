@@ -955,20 +955,38 @@ class ChessNguLonApp:
                 detected_orientation = normalize_board_orientation(detection.orientation)
             except ValueError:
                 self._stop(
-                    "Không đọc được hướng bàn cờ để xác định quân ở cạnh dưới. "
-                    "Hãy kiểm tra ảnh bàn cờ và hiệu chỉnh lại hai bộ tọa độ."
+                    "Không đọc được hướng bàn cờ để xác định màu quân ở cạnh dưới."
                 )
                 return
-            missing = [
+
+            missing_squares = [
                 square for square in SQUARE_ORDER
                 if square not in self.square_profiles[detected_orientation]
             ]
-            if missing:
+            if missing_squares:
                 self._stop(
-                    f"Nhận diện được {orientation_label(detected_orientation)}, "
-                    f"nhưng hồ sơ này còn thiếu {len(missing)} tọa độ."
+                    f"{orientation_label(detected_orientation)} còn thiếu "
+                    f"{len(missing_squares)} tọa độ bàn cờ."
                 )
                 return
+
+            # Automatic mode requires both clocks to be calibrated for this
+            # exact board orientation. A still chess position cannot encode
+            # whose turn it is, and board-square highlights proved unreliable.
+            if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+                missing_clocks = [
+                    name
+                    for side, name in (("w", "đồng hồ Trắng"), ("b", "đồng hồ Đen"))
+                    if side not in self.clock_profiles.get(detected_orientation, {})
+                ]
+                if missing_clocks:
+                    self._stop(
+                        f"Chưa hiệu chỉnh {' và '.join(missing_clocks)} cho "
+                        f"{orientation_label(detected_orientation)}. "
+                        "Hãy hiệu chỉnh hai vùng đồng hồ ở mục 3 rồi nhấn Tab."
+                    )
+                    return
+
             self._session_orientation = detected_orientation
             self._session_player_color = player_color_from_orientation(detected_orientation)
             self._session_square_centers = dict(
@@ -979,41 +997,78 @@ class ChessNguLonApp:
             )
             player_name = "Trắng" if self._session_player_color == chess.WHITE else "Đen"
             self.status_var.set(
-                f"Đã nhận diện một lần: {player_name} ở cạnh dưới. "
-                "Giữ màu quân này trong suốt phiên."
+                f"Đã nhận diện một lần: quân {player_name} ở cạnh dưới. "
+                "Đang theo dõi đồng hồ để xác định lượt."
             )
 
-        # Lock to the orientation detected at session start. Do not flip the
-        # player's colour merely because a later frame is recognized differently.
-        self.position_var.set(
-            f"Vùng khoanh: {detection.crop_box} · "
-            f"bộ tọa độ: {orientation_label(self._session_orientation)} · "
-            f"quân của bạn: {'Trắng' if self._session_player_color == chess.WHITE else 'Đen'} · "
-            + (
-                f"độ tin cậy: {detection.confidence:.0%}"
-                if detection.confidence is not None
-                else "không có thông tin độ tin cậy"
-            )
-        )
-        if detection.side_to_move in ("w", "b"):
-            self._current_turn_hint = (
-                chess.WHITE if detection.side_to_move == "w" else chess.BLACK
-            )
-            if detection.last_move_squares:
-                source, destination = detection.last_move_squares
-                side_name = "Trắng" if self._current_turn_hint == chess.WHITE else "Đen"
-                turn_debug = f"Nước cuối {source} → {destination}; lượt hiện tại: {side_name}."
-            else:
-                turn_debug = (
-                    "Đã suy ra lượt hiện tại từ dấu nước cuối: "
-                    + ("Trắng." if self._current_turn_hint == chess.WHITE else "Đen.")
+        # The side whose timer is actively changing is the side to move.
+        # Ignore the older square-highlight heuristic; it has produced wrong
+        # turns on the user's actual board UI.
+        if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+            active_side, counts = self._clock_tracker.update(detection.clock_samples or {})
+            self._clock_change_counts = counts
+            if active_side in ("w", "b"):
+                self._clock_active_side = active_side
+                self._current_turn_hint = (
+                    chess.WHITE if active_side == "w" else chess.BLACK
                 )
         else:
-            turn_debug = "Chưa thấy đủ hai ô tô sáng của nước cuối để suy ra lượt."
+            selected_turn = self.first_turn_var.get()
+            self._current_turn_hint = (
+                chess.WHITE if selected_turn == "Trắng" else chess.BLACK
+            )
+            self._clock_active_side = None
 
-        self.position_var.set(
-            self.position_var.get() + " · " + turn_debug
+        player_name = (
+            "Trắng" if self._session_player_color == chess.WHITE else "Đen"
         )
+        position_text = (
+            f"Vùng bàn: {detection.crop_box} · "
+            f"bạn là {player_name} · "
+            f"độ tin cậy quân: {detection.confidence:.0%}"
+            if detection.confidence is not None
+            else f"Vùng bàn: {detection.crop_box} · bạn là {player_name}"
+        )
+
+        if self._clock_active_side in ("w", "b"):
+            turn_name = "Trắng" if self._clock_active_side == "w" else "Đen"
+            position_text += (
+                f" · đồng hồ {turn_name} đang chạy "
+                f"(mẫu thay đổi: Trắng {self._clock_change_counts.get('w', 0)}, "
+                f"Đen {self._clock_change_counts.get('b', 0)})"
+            )
+        elif self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+            position_text += (
+                " · đang dò đồng hồ chạy "
+                f"(Trắng {self._clock_change_counts.get('w', 0)}, "
+                f"Đen {self._clock_change_counts.get('b', 0)})"
+            )
+        else:
+            turn_name = "Trắng" if self._current_turn_hint == chess.WHITE else "Đen"
+            position_text += f" · lượt dự phòng đã chọn: {turn_name}"
+
+        self.position_var.set(position_text)
+
+        # Keep the tracked game state synchronized with the live clock. This
+        # corrects a stale turn even when the board piece layout did not change.
+        if (
+            self.board is not None
+            and self._pending_click is None
+            and self._current_turn_hint is not None
+            and self.board.turn != self._current_turn_hint
+        ):
+            self.board.turn = self._current_turn_hint
+            self._analyzed_fen = None
+            turn_name = "Trắng" if self.board.turn == chess.WHITE else "Đen"
+            self.first_turn_var.set(
+                "Tự nhận từ đồng hồ"
+                if self._clock_active_side is not None
+                else turn_name
+            )
+            self.status_var.set(
+                f"Đồng hồ xác nhận lượt {turn_name}; đã đồng bộ lại trạng thái bàn cờ."
+            )
+            self._maybe_analyze()
 
         if detection.placement == self._stable_placement:
             self._stable_hits += 1
@@ -1022,20 +1077,23 @@ class ChessNguLonApp:
             self._stable_hits = 1
 
         if self._stable_hits < 2:
-            self.status_var.set("Đang xác nhận vị trí bàn cờ…")
+            self.status_var.set("Đang xác nhận vị trí bàn cờ và đồng hồ…")
             return
         self._process_stable_position(detection.placement)
 
     def _initialize_board(self, placement: str) -> None:
-        # Piece placement is read from the cropped live screen. A still image
-        # cannot reveal castling history, so first discard rights that are
-        # physically impossible for the currently placed kings/rooks.
+        # Piece placement comes from the screenshot. The current side to move
+        # comes from the active clock (or an explicit fallback selection).
         if self._recovery_turn is not None:
             requested_turn = self._recovery_turn
             turn_source = "giữ lượt kế tiếp của phiên trước"
         elif self._current_turn_hint is not None:
             requested_turn = self._current_turn_hint
-            turn_source = "tự nhận từ hai ô tô sáng của nước cuối"
+            turn_source = (
+                "đồng hồ đang chạy"
+                if self._clock_active_side is not None
+                else "lựa chọn dự phòng"
+            )
         elif self.first_turn_var.get() in ("Trắng", "Đen"):
             requested_turn = (
                 chess.WHITE if self.first_turn_var.get() == "Trắng" else chess.BLACK
@@ -1043,10 +1101,11 @@ class ChessNguLonApp:
             turn_source = "lựa chọn dự phòng"
         else:
             self.status_var.set(
-                "Không xác định được lượt đi: không thấy rõ hai ô tô sáng của nước cuối. "
-                "Không tự đoán Trắng/Đen. Hãy để dấu nước cuối hiển thị hoặc chọn lượt dự phòng."
+                "Đang chờ xác định đồng hồ nào chạy. "
+                "Để ứng dụng quan sát vài nhịp đồng hồ; không tự đoán bên đi."
             )
             return
+
         requested_turn_fen = "w" if requested_turn == chess.WHITE else "b"
         requested_castling = self.castling_var.get().strip() or "-"
         try:
@@ -1068,8 +1127,6 @@ class ChessNguLonApp:
             )
         self.castling_var.set(effective_rights or "-")
 
-        # If the selected turn leaves the other king in check, the still image
-        # itself tells us that the opposite side must be to move.
         opposing_king = board.king(not board.turn)
         if (
             opposing_king is not None
@@ -1077,25 +1134,22 @@ class ChessNguLonApp:
             and board.attackers(board.turn, opposing_king)
         ):
             board.turn = not board.turn
-            self.first_turn_var.set("Trắng" if board.turn == chess.WHITE else "Đen")
-            notes.append("Tự xác định lại lượt đi từ thế chiếu trên bàn cờ.")
+            notes.append("Tự sửa lượt theo thế chiếu.")
 
         if not board.is_valid():
             self.status_var.set(
-                "Vị trí quân nhận diện vẫn chưa hợp lệ sau khi tự sửa lượt đi và quyền nhập thành "
-                f"(mã kiểm tra {int(board.status())}). "
-                "Hãy kiểm tra ảnh nhận diện hoặc chọn lại lượt đang đi."
+                "Vị trí quân nhận diện chưa hợp lệ "
+                f"(mã kiểm tra {int(board.status())})."
             )
             return
 
         self.board = board
-        self.first_turn_var.set("Trắng" if board.turn == chess.WHITE else "Đen")
         self._current_turn_hint = board.turn
         self._recovery_turn = None
         self._auto_tab_latched = False
         detail = " ".join(notes)
         self.status_var.set(
-            "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình; "
+            "Đã đọc quân trên màn hình; "
             f"lượt {('Trắng' if board.turn == chess.WHITE else 'Đen')} "
             f"({turn_source})."
             + (f" {detail}" if detail else "")
