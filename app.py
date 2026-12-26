@@ -784,7 +784,6 @@ class ChessNguLonApp:
             self._session_promotion_centers = {}
             self._recovery_turn = None
             self._current_turn_hint = None
-            self.first_turn_var.set("Tự nhận từ đồng hồ")
             self._clock_tracker.reset()
             self._clock_change_counts = {"w": 0, "b": 0}
             self._clock_active_side = None
