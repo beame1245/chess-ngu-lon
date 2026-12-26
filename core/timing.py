@@ -62,7 +62,7 @@ def choose_think_time(
     # for positions with genuinely close alternatives and tactical branches.
     # A steeper curve avoids spending tens of seconds on merely close-looking
     # positions. Only near-maximal complexity should approach the 2–3 minute cap.
-    seconds = 0.08 + (cap - 0.08) * (scaled ** 6.0)
+    seconds = 0.08 + (cap - 0.08) * (scaled ** 8.0)
     seconds = max(0.08, min(cap, seconds))
 
     detail = (
