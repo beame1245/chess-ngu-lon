@@ -15,7 +15,7 @@
 - **BẮT ĐẦU / DỪNG** trong cửa sổ, hoặc nhấn **Tab** ở bất kỳ đâu để bật/tắt quét và click tự động.
 - Nhấn **F8** ở bất kỳ đâu để ẩn/hiện cửa sổ điều khiển. Ẩn cửa sổ không làm dừng ứng dụng.
 - **HIỆU CHỈNH 64 Ô** có hai hồ sơ: **Trắng ở dưới** và **Đen ở dưới**. Mỗi hồ sơ yêu cầu a1, a2, …, a8, b1, …, h8 theo ký hiệu ô ở hướng bàn đó. Cả hai bộ được lưu riêng. 64 điểm click dùng để khoanh vùng chụp bàn cờ.
-- **Tự nhấn Tab sau lỗi (giây):** đặt K giây. Trước khi coi là mất đồng bộ, app thử khớp chuỗi tối đa 3 nước hợp lệ để bù các ảnh quét bị bỏ lỡ. Chỉ khi cùng một vị trí vẫn không khớp sau 4 lần nhận diện ổn định, app mới dừng và hẹn đúng một lần Tab sau K giây. Không Tab lại sau từng nước hợp lệ.
+- **Tự nhấn Tab sau lỗi (giây):** đặt K giây. Trước khi coi là mất đồng bộ, app thử khớp chuỗi tối đa 2 nước hợp lệ để bù các ảnh quét bị bỏ lỡ. Chỉ khi cùng một vị trí vẫn không khớp sau 4 lần nhận diện ổn định, app mới dừng và hẹn đúng một lần Tab sau K giây. Không Tab lại sau từng nước hợp lệ.
 - Ứng dụng xác định bên bạn bằng cách đối chiếu màu quân nhận diện với 64 tọa độ đã hiệu chỉnh; cách này kiểm tra trực tiếp quân Trắng/Đen đang nằm ở đâu, không chỉ tin vào nhãn orientation của mô hình. Màu này được khóa trong phiên.
 - Khi bạn nhấn Tab để dừng thủ công, màu quân được xóa khỏi phiên; nhấn Tab để bắt đầu lại sẽ nhận diện cạnh dưới một lần nữa. Riêng Tab tự động sau lỗi đồng bộ giữ nguyên màu quân đã nhận diện.
 - Ô **Lượt đang đi** mặc định là **Tự nhận từ đồng hồ**. Ở đầu phiên, ứng dụng lấy mẫu hai đồng hồ qua vài ảnh liên tiếp để biết bên nào đang đếm ngược. Ngay khi đã xác định lượt đầu và tạo được trạng thái bàn, ứng dụng tắt hẳn việc lấy mẫu đồng hồ. Các lượt sau được cập nhật từ nước đi hợp lệ trên bàn cờ; không quan sát đồng hồ lại mỗi lượt. Có thể chọn Trắng/Đen làm phương án dự phòng ban đầu nếu trang cờ không có đồng hồ hiển thị.
@@ -74,7 +74,7 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 
 ## Kiểm thử
 
-Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, đối chiếu hướng bàn bằng màu quân ở tọa độ đã lưu, hai hướng bàn, phong cấp, lấy vùng đồng hồ, nhận diện lượt đầu và đồng bộ chuỗi 1–3 nước khi bỏ lỡ ảnh quét. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
+Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, đối chiếu hướng bàn bằng màu quân ở tọa độ đã lưu, hai hướng bàn, phong cấp, lấy vùng đồng hồ, nhận diện lượt đầu và đồng bộ chuỗi 1–2 nước khi bỏ lỡ ảnh quét. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
 
 ## Cấu trúc
 
