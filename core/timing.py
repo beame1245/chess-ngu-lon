@@ -60,7 +60,9 @@ def choose_think_time(
     scaled = max(0.0, min(1.0, (complexity - 0.20) / 0.80))
     # The curved scale keeps clear positions fast and reserves minutes
     # for positions with genuinely close alternatives and tactical branches.
-    seconds = 0.08 + (cap - 0.08) * (scaled ** 3.2)
+    # A steeper curve avoids spending tens of seconds on merely close-looking
+    # positions. Only near-maximal complexity should approach the 2–3 minute cap.
+    seconds = 0.08 + (cap - 0.08) * (scaled ** 6.0)
     seconds = max(0.08, min(cap, seconds))
 
     detail = (
