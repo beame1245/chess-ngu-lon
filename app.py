@@ -150,7 +150,8 @@ class ChessNguLonApp:
         self._recovery_turn: chess.Color | None = None
 
         self.monitor_var = tk.StringVar()
-        self.first_turn_var = tk.StringVar(value="Trắng")
+        self.first_turn_var = tk.StringVar(value="Tự nhận từ nước cuối")
+        self._current_turn_hint: chess.Color | None = None
         self.calibration_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
         self.promotion_orientation_var = tk.StringVar(value=ORIENTATION_LABELS["white"])
         self.castling_var = tk.StringVar(value="KQkq")
@@ -226,9 +227,9 @@ class ChessNguLonApp:
         ttk.Combobox(
             monitor_box,
             textvariable=self.first_turn_var,
-            values=("Trắng", "Đen"),
+            values=("Tự nhận từ nước cuối", "Trắng", "Đen"),
             state="readonly",
-            width=10,
+            width=20,
         ).grid(row=1, column=1, padx=6, sticky="w", pady=(9, 0))
         ttk.Label(monitor_box, text="Nhập thành:").grid(
             row=1, column=2, sticky="e", pady=(9, 0)
@@ -619,6 +620,8 @@ class ChessNguLonApp:
             self._session_square_centers = {}
             self._session_promotion_centers = {}
             self._recovery_turn = None
+            self._current_turn_hint = None
+            self.first_turn_var.set("Tự nhận từ nước cuối")
 
         self.session_id += 1
         current_session = self.session_id
@@ -644,10 +647,12 @@ class ChessNguLonApp:
             )
         self.start_button.configure(text="ĐANG CHẠY — TAB ĐỂ DỪNG")
 
-        # Both orientation profiles describe the same physical board rectangle.
-        # Use the White profile as the crop seed; after the first detection the
-        # orientation-specific profile is selected for actual square clicks.
-        crop_centers = dict(self.square_profiles["white"])
+        # Pass both orientation profiles. The recognizer uses one to crop the
+        # board and the matching one to inspect last-move highlights.
+        square_profiles = {
+            orientation: dict(points)
+            for orientation, points in self.square_profiles.items()
+        }
         self.scan_thread = threading.Thread(
             target=self._scan_loop,
             args=(
@@ -655,7 +660,7 @@ class ChessNguLonApp:
                 interval,
                 current_session,
                 session_stop,
-                crop_centers,
+                square_profiles,
             ),
             daemon=True,
         )
@@ -718,6 +723,8 @@ class ChessNguLonApp:
             self._session_square_centers = {}
             self._session_promotion_centers = {}
             self._recovery_turn = None
+            self._current_turn_hint = None
+            self.first_turn_var.set("Tự nhận từ nước cuối")
         message = reason or "Đã dừng."
         if had_pending and reason is None:
             message += (
@@ -732,11 +739,11 @@ class ChessNguLonApp:
         interval: float,
         session: int,
         session_stop: threading.Event,
-        square_centers: dict[str, list[int]],
+        square_profiles: dict[str, dict[str, list[int]]],
     ) -> None:
         while not session_stop.is_set():
             try:
-                detection = capture_and_recognize(monitor_index, square_centers)
+                detection = capture_and_recognize(monitor_index, square_profiles)
                 self.events.put(("detection", (session, detection)))
             except Exception as exc:
                 self.events.put(("scan_error", (session, str(exc))))
@@ -798,6 +805,11 @@ class ChessNguLonApp:
                 else "không có thông tin độ tin cậy"
             )
         )
+        if detection.side_to_move in ("w", "b"):
+            self._current_turn_hint = (
+                chess.WHITE if detection.side_to_move == "w" else chess.BLACK
+            )
+
         if detection.placement == self._stable_placement:
             self._stable_hits += 1
         else:
@@ -813,11 +825,23 @@ class ChessNguLonApp:
         # Piece placement is read from the cropped live screen. A still image
         # cannot reveal castling history, so first discard rights that are
         # physically impossible for the currently placed kings/rooks.
-        requested_turn = (
-            self._recovery_turn
-            if self._recovery_turn is not None
-            else (chess.WHITE if self.first_turn_var.get() == "Trắng" else chess.BLACK)
-        )
+        if self._recovery_turn is not None:
+            requested_turn = self._recovery_turn
+            turn_source = "giữ lượt kế tiếp của phiên trước"
+        elif self._current_turn_hint is not None:
+            requested_turn = self._current_turn_hint
+            turn_source = "tự nhận từ hai ô tô sáng của nước cuối"
+        elif self.first_turn_var.get() in ("Trắng", "Đen"):
+            requested_turn = (
+                chess.WHITE if self.first_turn_var.get() == "Trắng" else chess.BLACK
+            )
+            turn_source = "lựa chọn dự phòng"
+        else:
+            self.status_var.set(
+                "Không xác định được lượt đi: không thấy rõ hai ô tô sáng của nước cuối. "
+                "Không tự đoán Trắng/Đen. Hãy để dấu nước cuối hiển thị hoặc chọn lượt dự phòng."
+            )
+            return
         requested_turn_fen = "w" if requested_turn == chess.WHITE else "b"
         requested_castling = self.castling_var.get().strip() or "-"
         try:
@@ -861,11 +885,14 @@ class ChessNguLonApp:
 
         self.board = board
         self.first_turn_var.set("Trắng" if board.turn == chess.WHITE else "Đen")
+        self._current_turn_hint = board.turn
         self._recovery_turn = None
         self._auto_tab_latched = False
         detail = " ".join(notes)
         self.status_var.set(
-            "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình."
+            "Đã đọc quân trực tiếp từ vùng bàn cờ trên màn hình; "
+            f"lượt {('Trắng' if board.turn == chess.WHITE else 'Đen')} "
+            f"({turn_source})."
             + (f" {detail}" if detail else "")
         )
         self._maybe_analyze()
@@ -906,7 +933,11 @@ class ChessNguLonApp:
         if move is None:
             # A stable but unmatched position usually means the opponent has
             # completed a move. Carry the expected next turn through auto Tab.
-            self._recovery_turn = not self.board.turn
+            self._recovery_turn = (
+                self._current_turn_hint
+                if self._current_turn_hint is not None
+                else not self.board.turn
+            )
             self._stop(
                 "Vị trí mới không khớp đúng một nước hợp lệ. Đã dừng để tránh thao tác sai."
             )
