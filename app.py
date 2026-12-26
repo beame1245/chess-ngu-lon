@@ -940,6 +940,7 @@ class ChessNguLonApp:
         clock_observation_event: threading.Event,
     ) -> None:
         while not session_stop.is_set():
+            scan_started = time.monotonic()
             try:
                 # Clock pixels are sampled only until the initial turn is known.
                 # Subsequent turns are derived from legal board-state changes.
@@ -954,7 +955,11 @@ class ChessNguLonApp:
                 self.events.put(("detection", (session, detection)))
             except Exception as exc:
                 self.events.put(("scan_error", (session, str(exc))))
-            session_stop.wait(interval)
+
+            # Treat the configured interval as a start-to-start scan period;
+            # do not add a full extra interval on top of the recognition time.
+            remaining = max(0.0, interval - (time.monotonic() - scan_started))
+            session_stop.wait(remaining)
 
     def _handle_detection(self, detection: Detection) -> None:
         if not self.running:
@@ -1256,8 +1261,8 @@ class ChessNguLonApp:
         sequence = match_legal_move_sequence(
             self.board,
             placement,
-            max_plies=3,
-            max_nodes=50000,
+            max_plies=2,
+            max_nodes=5000,
         )
         if sequence is not None and sequence:
             applied: list[str] = []
