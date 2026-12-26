@@ -1064,6 +1064,7 @@ class ChessNguLonApp:
         if (
             self.board is not None
             and self._pending_click is None
+            and detection.placement == self.board.board_fen()
             and self._current_turn_hint is not None
             and self.board.turn != self._current_turn_hint
         ):
