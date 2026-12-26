@@ -57,6 +57,8 @@ def match_legal_move_sequence(
                     state_key = (
                         candidate.board_fen(),
                         candidate.turn,
+                        candidate.castling_xfen(),
+                        candidate.ep_square,
                         depth,
                     )
                     if state_key not in visited:
