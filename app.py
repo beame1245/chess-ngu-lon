@@ -172,7 +172,8 @@ class ChessNguLonApp:
         self._clock_calibration_orientation: str | None = None
         self._clock_calibration_side: str | None = None
         self._clock_calibration_points: list[tuple[int, int]] = []
-        self._clock_tracker = ClockActivityTracker()
+        self._clock_tracker = ClockActivityTracker(required_active_samples=1)
+        self._clock_observation_event = threading.Event()
         self._clock_change_counts = {"w": 0, "b": 0}
         self._clock_active_side: str | None = None
         self._centers_before_calibration: dict[str, list[int]] = {}
@@ -804,6 +805,9 @@ class ChessNguLonApp:
         current_session = self.session_id
         session_stop = threading.Event()
         self.stop_event = session_stop
+        self._clock_observation_event.clear()
+        if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+            self._clock_observation_event.set()
         self.running = True
         self.board = None
         self._stable_placement = None
@@ -843,6 +847,7 @@ class ChessNguLonApp:
                 session_stop,
                 square_profiles,
                 clock_profiles,
+                self._clock_observation_event,
             ),
             daemon=True,
         )
@@ -925,13 +930,19 @@ class ChessNguLonApp:
         session_stop: threading.Event,
         square_profiles: dict[str, dict[str, list[int]]],
         clock_profiles: dict[str, dict[str, list[int]]],
+        clock_observation_event: threading.Event,
     ) -> None:
         while not session_stop.is_set():
             try:
+                # Clock pixels are sampled only until the initial turn is known.
+                # Subsequent turns are derived from legal board-state changes.
+                active_clock_regions = (
+                    clock_profiles if clock_observation_event.is_set() else None
+                )
                 detection = capture_and_recognize(
                     monitor_index,
                     square_profiles,
-                    clock_profiles,
+                    active_clock_regions,
                 )
                 self.events.put(("detection", (session, detection)))
             except Exception as exc:
@@ -1013,7 +1024,10 @@ class ChessNguLonApp:
         # The side whose timer is actively changing is the side to move.
         # Ignore the older square-highlight heuristic; it has produced wrong
         # turns on the user's actual board UI.
-        if self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+        if (
+            self.first_turn_var.get() == "Tự nhận từ đồng hồ"
+            and self._clock_observation_event.is_set()
+        ):
             active_side, counts = self._clock_tracker.update(detection.clock_samples or {})
             self._clock_change_counts = counts
             if active_side in ("w", "b"):
@@ -1046,12 +1060,17 @@ class ChessNguLonApp:
                 f"(mẫu thay đổi: Trắng {self._clock_change_counts.get('w', 0)}, "
                 f"Đen {self._clock_change_counts.get('b', 0)})"
             )
-        elif self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+        elif (
+            self.first_turn_var.get() == "Tự nhận từ đồng hồ"
+            and self._clock_observation_event.is_set()
+        ):
             position_text += (
-                " · đang dò đồng hồ chạy "
+                " · đang xác định lượt đầu từ đồng hồ "
                 f"(Trắng {self._clock_change_counts.get('w', 0)}, "
                 f"Đen {self._clock_change_counts.get('b', 0)})"
             )
+        elif self.first_turn_var.get() == "Tự nhận từ đồng hồ":
+            position_text += " · đã chốt lượt đầu; lượt sau theo dõi nước đi"
         else:
             turn_name = "Trắng" if self._current_turn_hint == chess.WHITE else "Đen"
             position_text += f" · lượt dự phòng đã chọn: {turn_name}"
@@ -1149,6 +1168,10 @@ class ChessNguLonApp:
             return
 
         self.board = board
+        # The clock is a startup-only signal. After the initial side to move
+        # is known, stop sampling it and advance turns from legal board moves.
+        self._clock_observation_event.clear()
+        self._clock_tracker.reset()
         # A manually selected first-turn fallback is consumed once. After the
         # initial state is established, later turns follow legal board changes.
         self.first_turn_var.set("Tự nhận từ đồng hồ")
