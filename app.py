@@ -19,6 +19,7 @@ from core.engine import analyze_best_move
 from core.hotkeys import GlobalInput
 from core.mouse_clicker import click_move, promotion_coordinate_key
 from core.orientation import normalize_board_orientation, player_color_from_orientation
+from core.position_sync import match_legal_move_sequence
 from core.recognition import Detection, capture_and_recognize, monitor_list
 
 ROOT = Path(__file__).resolve().parent
@@ -219,6 +220,8 @@ class ChessNguLonApp:
         self._analysis_busy = False
         self._analyzed_fen: str | None = None
         self._pending_click: dict[str, Any] | None = None
+        self._unmatched_placement: str | None = None
+        self._unmatched_hits = 0
 
         self._build_ui()
         self._refresh_monitors()
@@ -816,6 +819,8 @@ class ChessNguLonApp:
         self._analysis_busy = False
         self._analyzed_fen = None
         self._pending_click = None
+        self._unmatched_placement = None
+        self._unmatched_hits = 0
         self.move_var.set("Đang tìm bàn cờ…")
         self.position_var.set("Đang nhận diện bàn cờ và chờ đồng hồ hoạt động.")
         if self._session_player_color is None:
@@ -1215,62 +1220,91 @@ class ChessNguLonApp:
             self._initialize_board(placement)
             return
 
-        if self._pending_click is not None:
-            pending = self._pending_click
-            if placement == pending["expected"]:
-                self.board = pending["after"]
-                self._current_turn_hint = self.board.turn
-                self._clock_active_side = None
-                self._clock_tracker.reset()
-                self._pending_click = None
-                self._analyzed_fen = None
-                self.status_var.set("Đã xác nhận nước click trên bàn cờ.")
-                self._maybe_analyze()
-                return
-            if placement == self.board.board_fen():
+        if placement == self.board.board_fen():
+            self._unmatched_placement = None
+            self._unmatched_hits = 0
+            if self._pending_click is not None:
+                pending = self._pending_click
                 if time.monotonic() - pending["started"] > 9:
                     self._stop(
-                        "Không thấy bàn cờ cập nhật sau hai click. Đã tự dừng để tránh click lặp. "
-                        "Kiểm tra tọa độ/cách click, chọn đúng lượt hiện tại rồi chạy lại."
+                        "Không thấy bàn cờ cập nhật sau nước click. "
+                        "Đã dừng để tránh click lặp; hãy kiểm tra tọa độ và bàn cờ."
                     )
                 else:
-                    self.status_var.set("Đã gửi hai click; đang chờ bàn cờ cập nhật…")
+                    self.status_var.set("Đã gửi click; đang chờ bàn cờ cập nhật…")
                 return
-
-        if placement == self.board.board_fen():
-            if self._pending_click is None:
-                self._maybe_analyze()
+            self._maybe_analyze()
             return
 
-        move = match_observed_move(self.board, placement)
-        if move is None:
-            # A stable but unmatched position usually means the opponent has
-            # completed a move. Carry the expected next turn through auto Tab.
-            self._recovery_turn = (
-                self._current_turn_hint
-                if self._current_turn_hint is not None
-                else not self.board.turn
-            )
-            self._stop(
-                "Vị trí mới không khớp đúng một nước hợp lệ. Đã dừng để tránh thao tác sai."
-            )
-            self._schedule_one_shot_tab()
+        if (
+            self._pending_click is not None
+            and placement == self._pending_click["expected"]
+        ):
+            self.board = self._pending_click["after"]
+            self._pending_click = None
+            self._unmatched_placement = None
+            self._unmatched_hits = 0
+            self._current_turn_hint = self.board.turn
+            self._analyzed_fen = None
+            self.status_var.set("Đã xác nhận nước click trên bàn cờ.")
+            self._maybe_analyze()
             return
 
-        mover = "Trắng" if self.board.turn == chess.WHITE else "Đen"
-        san = self.board.san(move)
-        self.board.push(move)
-        self._current_turn_hint = self.board.turn
-        self._clock_active_side = None
-        self._clock_tracker.reset()
-        self._clock_change_counts = {"w": 0, "b": 0}
-        self._auto_tab_latched = False
-        self._pending_click = None
-        self._analyzed_fen = None
-        self.position_var.set(
-            f"Đã nhận diện nước của {mover}: {san} ({move.uci()})."
+        # Reconcile against the latest observed position. Two or three plies
+        # cover a missed screenshot, an animation frame, or our click followed
+        # quickly by the opponent's reply. Do not restart the app for one scan.
+        sequence = match_legal_move_sequence(
+            self.board,
+            placement,
+            max_plies=3,
+            max_nodes=50000,
         )
-        self._maybe_analyze()
+        if sequence is not None and sequence:
+            applied: list[str] = []
+            for move in sequence:
+                mover = "Trắng" if self.board.turn == chess.WHITE else "Đen"
+                san = self.board.san(move)
+                self.board.push(move)
+                applied.append(f"{mover}: {san}")
+
+            self._pending_click = None
+            self._unmatched_placement = None
+            self._unmatched_hits = 0
+            self._current_turn_hint = self.board.turn
+            self._clock_active_side = None
+            self._analyzed_fen = None
+            self._auto_tab_latched = False
+            self.position_var.set(
+                "Đã đồng bộ nước đi: " + " → ".join(applied)
+            )
+            self._maybe_analyze()
+            return
+
+        # A single imperfect recognition is not a lost session. Wait for the
+        # same unmatched placement to be seen repeatedly before any recovery.
+        if self._unmatched_placement == placement:
+            self._unmatched_hits += 1
+        else:
+            self._unmatched_placement = placement
+            self._unmatched_hits = 1
+
+        if self._unmatched_hits < 4:
+            self.status_var.set(
+                "Ảnh bàn cờ chưa khớp một chuỗi nước hợp lệ; "
+                f"đang xác nhận lại ({self._unmatched_hits}/4), chưa dừng."
+            )
+            return
+
+        self._recovery_turn = (
+            self._current_turn_hint
+            if self._current_turn_hint is not None
+            else self.board.turn
+        )
+        self._stop(
+            "Vị trí bàn cờ vẫn không khớp sau 4 lần nhận diện ổn định. "
+            "Đã dừng để tránh click sai; sẽ tự đồng bộ lại một lần."
+        )
+        self._schedule_one_shot_tab()
 
     def _maybe_analyze(self) -> None:
         if not self.running or self.board is None or self._pending_click is not None:
