@@ -10,6 +10,7 @@ import mss
 from PIL import Image
 
 from core.board_region import infer_board_crop_box
+from core.clock_detection import sample_clock_regions
 from core.turn_detection import infer_side_to_move_from_last_move_highlight
 
 
@@ -21,6 +22,7 @@ class Detection:
     crop_box: tuple[int, int, int, int]
     side_to_move: str | None = None
     last_move_squares: tuple[str, str] | None = None
+    clock_samples: dict[str, bytes] | None = None
 
 
 def monitor_list() -> list[dict[str, int]]:
@@ -70,6 +72,7 @@ def _read_position(image: Image.Image) -> tuple[str, str, float | None]:
 def capture_and_recognize(
     monitor_index: int,
     square_profiles: Mapping[str, Mapping[str, Sequence[int]]],
+    clock_profiles: Mapping[str, Mapping[str, Sequence[int]]] | None = None,
 ) -> Detection:
     """Capture the calibrated board crop, recognize pieces, and inspect last-move highlights."""
     with mss.mss() as capture:
@@ -98,6 +101,11 @@ def capture_and_recognize(
 
     side_to_move: str | None = None
     last_move_squares: tuple[str, str] | None = None
+    clock_samples: dict[str, bytes] = {}
+    if clock_profiles is not None:
+        clock_regions = clock_profiles.get(orientation, {})
+        clock_samples = sample_clock_regions(image, monitor, clock_regions)
+
     active_centers = square_profiles.get(orientation)
     if active_centers:
         inferred_turn, last_move_squares = infer_side_to_move_from_last_move_highlight(
@@ -116,4 +124,5 @@ def capture_and_recognize(
         crop_box=crop_box,
         side_to_move=side_to_move,
         last_move_squares=last_move_squares,
+        clock_samples=clock_samples,
     )
