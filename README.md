@@ -54,7 +54,7 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 
 ## Thời gian suy nghĩ thích ứng
 
-Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ rõ ràng của vị trí, sau đó cấp thời gian tìm kiếm theo độ phức tạp. Nước ép buộc hoặc dễ nhận ra được trả về nhanh; vị trí có nhiều phương án sát nhau và nhiều yếu tố chiến thuật có thể dùng tới mức tối đa đã đặt (mặc định **180 giây**). Chỉ một nước cuối cùng được hiển thị và thực hiện.
+Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ rõ ràng của vị trí, sau đó cấp thời gian tìm kiếm theo độ phức tạp bằng đường cong dốc hơn: nước có phương án tốt rõ ràng được trả về nhanh, vị trí trung bình không tự động tiêu tốn hàng chục giây, còn thế cờ cực kỳ phức tạp vẫn có thể dùng tới mức tối đa đã đặt (mặc định **180 giây**). Chỉ một nước cuối cùng được hiển thị và thực hiện.
 
 Đây là heuristic ước lượng độ khó, không phải thước đo tuyệt đối. Ứng dụng không đọc đồng hồ trên trang cờ. Khi bắt đầu theo dõi giữa ván, ảnh chỉ cho bố trí quân; bạn phải chọn đúng bên đang tới lượt và quyền nhập thành còn lại.
 
@@ -74,7 +74,7 @@ Stockfish phân tích thăm dò ngắn với MultiPV để ước lượng độ
 
 ## Kiểm thử
 
-Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, đối chiếu hướng bàn bằng màu quân ở tọa độ đã lưu, hai hướng bàn, phong cấp, lấy vùng đồng hồ, nhận diện lượt đầu và đồng bộ chuỗi 1–2 nước khi bỏ lỡ ảnh quét. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
+Trong môi trường đã cài requirements-dev.txt, chạy `python -m pytest -q`. Bộ test kiểm tra vùng chụp từ 64 điểm, đối chiếu hướng bàn bằng màu quân ở tọa độ đã lưu, hai hướng bàn, phong cấp, lấy vùng đồng hồ, nhận diện lượt đầu và đồng bộ chuỗi 1–2 nước khi bỏ lỡ ảnh quét, và phân bổ thời gian Stockfish theo độ khó. CI Windows tự biên dịch source và chạy test sau mỗi lần push.
 
 ## Cấu trúc
 
@@ -98,6 +98,7 @@ tests/
   test_orientation_profiles.py
   test_clock_detection.py
   test_position_sync.py
+  test_timing.py
 requirements.txt
 setup_windows.bat
 run_windows.bat
