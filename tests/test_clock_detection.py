@@ -78,3 +78,15 @@ def test_clock_tracker_switches_to_black_after_black_clock_starts_changing():
 def test_difference_score_is_zero_for_identical_clock_samples():
     frame = clock_frame(123)
     assert difference_score(frame, frame) == 0.0
+
+
+
+def test_tracker_can_lock_starting_turn_after_one_changed_clock_sample():
+    tracker = ClockActivityTracker(
+        changed_pixel_threshold=0.006,
+        required_active_samples=1,
+        history_size=4,
+    )
+    assert tracker.update({"w": clock_frame(0), "b": clock_frame(0)})[0] is None
+    side, _ = tracker.update({"w": clock_frame(90), "b": clock_frame(0)})
+    assert side == "w"
