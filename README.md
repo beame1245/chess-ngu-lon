@@ -16,7 +16,7 @@
 - **Tự nhấn Tab sau lỗi (giây):** đặt K giây. Khi lỗi “Vị trí mới không khớp đúng một nước hợp lệ” xuất hiện, app chờ K giây rồi phát đúng một lần sự kiện Tab. Không lặp theo chu kỳ khi lỗi vẫn còn trên màn hình. Chỉ lên lịch lại sau khi app đã đồng bộ được một vị trí hợp lệ rồi gặp lỗi mới.
 - Ứng dụng tự đọc `orientation` của ảnh đầu tiên trong mỗi phiên: Trắng ở cạnh dưới thì bên bạn là Trắng; Đen ở cạnh dưới thì bên bạn là Đen. Màu này được khóa trong phiên, không đổi theo từng khung hình.
 - Khi bạn nhấn Tab để dừng thủ công, màu quân được xóa khỏi phiên; nhấn Tab để bắt đầu lại sẽ nhận diện cạnh dưới một lần nữa. Riêng Tab tự động sau lỗi đồng bộ giữ nguyên màu quân đã nhận diện.
-- Ô **Lượt đang đi** là lượt hiện tại khi bắt đầu theo dõi, không phải lựa chọn màu quân của bạn. Sau mỗi nước được nhận diện, ứng dụng tự cập nhật lượt này.
+- Ô **Lượt đang đi** mặc định là **Tự nhận từ nước cuối**: ứng dụng đọc hai ô được tô sáng (ô nguồn và ô đích) trên bàn cờ; màu quân ở ô đích cho biết bên vừa đi, từ đó suy ra bên tiếp theo. Nếu trang cờ không hiển thị dấu hai ô nước cuối, ứng dụng sẽ báo không suy ra được và không tự đoán; khi đó chọn Trắng/Đen trong ô này làm phương án dự phòng. Sau mỗi nước được nhận diện, ứng dụng tự cập nhật lượt.
 
 ## Cài đặt trên Windows 10/11
 
@@ -44,7 +44,7 @@ Lần đầu chạy, ứng dụng tải mô hình nhận diện bàn cờ (kho�
 2. Mở ứng dụng và chọn đúng màn hình.
 3. Nhấn **HIỆU CHỈNH 64 Ô**.
 4. Hiệu chỉnh bộ **Trắng ở dưới** từ a1 đến h8. Nếu bàn cờ tự xoay khi đổi bên, đổi lựa chọn sang **Đen ở dưới** và hiệu chỉnh riêng bộ thứ hai từ a1 đến h8 theo nhãn ở hướng đó. Hồ sơ cũ `square_centers` được tự giữ lại làm bộ Trắng.
-5. Chọn **Lượt đang đi** đúng với vị trí trên màn hình. Bạn không cần chọn màu quân của mình; ứng dụng tự nhận từ màu ở cạnh dưới khi bắt đầu. Quyền nhập thành không còn khả thi sẽ được tự loại.
+5. Để **Lượt đang đi** ở **Tự nhận từ nước cuối**. Ứng dụng đọc hai ô highlight cuối cùng để suy ra lượt; nếu trang cờ không tô sáng nước cuối, chọn Trắng/Đen làm phương án dự phòng. Bạn không cần chọn màu quân của mình: ứng dụng tự nhận từ màu ở cạnh dưới. Quyền nhập thành không còn khả thi sẽ được tự loại.
 6. Nhấn **BẮT ĐẦU** hoặc **Tab**. Ứng dụng nhận diện hướng bàn một lần, khóa màu quân của bạn trong phiên, rồi chụp và theo dõi bàn cờ.
 7. Trong mục tọa độ phong cấp, chọn riêng **Trắng ở dưới** hoặc **Đen ở dưới**. Với mỗi hướng, hiệu chỉnh 32 mục **Ô cuối a–h × Hậu/Xe/Tượng/Mã**. Ví dụ tốt từ b7 ăn sang c8 rồi phong Mã thì dùng **Ô cuối c → Mã**, không phải cột xuất phát b. Mở menu phong cấp thử, chọn mục, nhấn **HIỆU CHỈNH MỤC NÀY** và click vị trí quân đúng. Mỗi điểm lưu ngay.
 8. Màu quân được nhận diện lại khi bạn tự nhấn Tab để dừng rồi nhấn Tab bắt đầu phiên mới. Nếu ứng dụng tự Tab để khôi phục lỗi đồng bộ, màu quân và lượt kế tiếp được giữ lại.
@@ -85,12 +85,14 @@ core/
   mouse_clicker.py
   orientation.py
   recognition.py
+  turn_detection.py
   timing.py
 tests/
   test_board_region.py
   test_position_setup.py
   test_promotions.py
   test_orientation_profiles.py
+  test_turn_detection.py
 requirements.txt
 setup_windows.bat
 run_windows.bat
